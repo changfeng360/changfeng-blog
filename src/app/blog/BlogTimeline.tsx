@@ -19,9 +19,10 @@ import type { Post } from "@/data/content";
 import { fadeUp, SPRING_SOFT, staggerContainer } from "@/lib/motion";
 import { useRuntimeContent } from "@/lib/useRuntimeContent";
 
-type RangeKey = "日" | "周" | "月" | "年";
+type RangeKey = "全部" | "日" | "周" | "月" | "年";
 
-const ranges: Record<RangeKey, number> = {
+const ranges: Record<RangeKey, number | null> = {
+  全部: null,
   日: 1,
   周: 7,
   月: 30,
@@ -57,7 +58,7 @@ export default function BlogTimeline({ posts }: { posts: Post[] }) {
   const [editingData, setEditingData] = useState<Record<string, unknown> | null>(
     null,
   );
-  const [range, setRange] = useState<RangeKey>("月");
+  const [range, setRange] = useState<RangeKey>("全部");
   const { content: runtime, loading } = useRuntimeContent();
 
   useEffect(() => {
@@ -67,11 +68,13 @@ export default function BlogTimeline({ posts }: { posts: Post[] }) {
   }, [runtime, loading]);
 
   const filtered = useMemo(() => {
-    const cutoff = Date.now() - ranges[range] * 24 * 60 * 60 * 1000;
+    const days = ranges[range];
+    if (days === null) {
+      return postList;
+    }
+    const cutoff = Date.now() - days * 24 * 60 * 60 * 1000;
     return postList.filter((post) => new Date(post.date).getTime() >= cutoff);
   }, [postList, range]);
-
-  const visible = filtered.length > 0 ? filtered : postList;
 
   if (loading) {
     return (
@@ -175,7 +178,7 @@ export default function BlogTimeline({ posts }: { posts: Post[] }) {
           aria-hidden
           className="absolute bottom-4 left-[13px] top-4 w-[2px] bg-gradient-to-b from-pixel-ink/30 via-accent-mint/50 to-accent-blue/20 sm:left-[15px]"
         />
-        {visible.map((post) => (
+        {filtered.map((post) => (
           <motion.li key={post.slug} variants={fadeUp} className="relative">
             <span
               aria-hidden
@@ -229,7 +232,7 @@ export default function BlogTimeline({ posts }: { posts: Post[] }) {
                 className="mt-2 text-sm leading-relaxed text-ink-soft"
               />
               <Link
-                href={`/article?slug=${encodeURIComponent(post.slug)}`}
+                href={`/blog/${encodeURIComponent(post.slug)}`}
                 className="mt-5 inline-flex items-center gap-1 text-sm font-medium text-accent-blue"
               >
                 阅读笔记
@@ -238,6 +241,20 @@ export default function BlogTimeline({ posts }: { posts: Post[] }) {
             </article>
           </motion.li>
         ))}
+        {filtered.length === 0 ? (
+          <motion.li variants={fadeUp} className="relative">
+            <div className="glass rounded-4xl p-8 text-center">
+              <p className="text-sm font-medium text-ink">这个时间范围内还没有文章</p>
+              <button
+                type="button"
+                onClick={() => setRange("全部")}
+                className="mt-3 text-sm font-medium text-accent-blue"
+              >
+                查看全部文章
+              </button>
+            </div>
+          </motion.li>
+        ) : null}
       </motion.ul>
     </div>
   );

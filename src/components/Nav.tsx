@@ -63,7 +63,7 @@ export default function Nav() {
       initial={{ y: -24, opacity: 0 }}
       animate={{ y: 0, opacity: 1 }}
       transition={SPRING_SOFT}
-      className="fixed inset-x-0 top-4 z-50 flex justify-center px-4"
+      className="fixed inset-x-0 top-4 z-50 flex justify-center px-4 sm:top-5"
     >
       <nav
         ref={navRef}
@@ -74,7 +74,7 @@ export default function Nav() {
             initial={false}
             animate={{ x: pill.left, width: pill.width }}
             transition={SPRING_SOFT}
-            className="absolute left-0 top-2 h-10 rounded-full border border-white/60 bg-white/80 shadow-apple-sm"
+            className="absolute left-0 top-2 h-10 rounded-full border border-white/75 bg-white/85 shadow-apple-sm dark:border-white/10 dark:bg-white/10"
           />
         ) : null}
         {items.map((item) => {

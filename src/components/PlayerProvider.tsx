@@ -314,7 +314,7 @@ export function PlayerProvider({
       {children}
       <audio
         ref={audioRef}
-        src={currentTrack?.src ?? ""}
+        src={currentTrack?.src || undefined}
         preload="metadata"
         onLoadedMetadata={(event) => {
           setDuration(event.currentTarget.duration);

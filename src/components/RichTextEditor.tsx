@@ -215,6 +215,7 @@ export default function RichTextEditor({
   rows = 6,
   className = "",
   maxLength,
+  mode = "full",
 }: {
   value: string;
   onChange: (value: string) => void;
@@ -222,7 +223,9 @@ export default function RichTextEditor({
   rows?: number;
   className?: string;
   maxLength?: number;
+  mode?: "full" | "guest";
 }) {
+  const isGuestMode = mode === "guest";
   const editorRef = useRef<HTMLDivElement | null>(null);
   const selectionRef = useRef<Range | null>(null);
   const suppressToolbarSyncRef = useRef(false);
@@ -696,22 +699,26 @@ export default function RichTextEditor({
         >
           <Italic className="h-3.5 w-3.5" />
         </button>
-        <button
-          type="button"
-          onClick={() => applyFormat("underline")}
-          onMouseDown={(event) => event.preventDefault()}
-          onPointerDown={(event) => event.preventDefault()}
-          aria-pressed={activeFormats.underline}
-          className={`icon-button !h-8 !w-8 ${
-            activeFormats.underline ? "!bg-pixel-slate !text-white" : ""
-          }`}
-          title="下划线"
-          aria-label="下划线"
-        >
-          <Underline className="h-3.5 w-3.5" />
-        </button>
-        <span className="mx-1 hidden h-5 w-px bg-white/50 sm:block dark:bg-white/15" />
-        <span ref={fontMenuRef} className="relative">
+        {!isGuestMode ? (
+          <button
+            type="button"
+            onClick={() => applyFormat("underline")}
+            onMouseDown={(event) => event.preventDefault()}
+            onPointerDown={(event) => event.preventDefault()}
+            aria-pressed={activeFormats.underline}
+            className={`icon-button !h-8 !w-8 ${
+              activeFormats.underline ? "!bg-pixel-slate !text-white" : ""
+            }`}
+            title="下划线"
+            aria-label="下划线"
+          >
+            <Underline className="h-3.5 w-3.5" />
+          </button>
+        ) : null}
+        {!isGuestMode ? (
+          <>
+            <span className="mx-1 hidden h-5 w-px bg-white/50 sm:block dark:bg-white/15" />
+            <span ref={fontMenuRef} className="relative">
           <button
             type="button"
             onClick={() => setFontMenuOpen((open) => !open)}
@@ -750,26 +757,28 @@ export default function RichTextEditor({
               ))}
             </div>
           ) : null}
-        </span>
-        <span className="flex flex-wrap items-center gap-1 rounded-full border border-white/60 bg-white/70 px-2 py-1 text-xs text-ink-soft backdrop-blur-xl dark:border-white/10 dark:bg-white/10">
-          <Palette className="h-3.5 w-3.5" />
-          {COLOR_SWATCHES.map((swatch) => (
-            <button
-              key={swatch}
-              type="button"
-              onClick={() => applyColor(swatch)}
-              onMouseDown={(event) => event.preventDefault()}
-              className={`h-5 w-5 rounded-full border border-black/10 shadow-sm transition-transform duration-100 ease-out active:scale-90 ${
-                activeColor === swatch
-                  ? "scale-110 ring-2 ring-pixel-ink ring-offset-2"
-                  : ""
-              }`}
-              style={{ backgroundColor: swatch }}
-              aria-label={`文字颜色 ${swatch}`}
-              title={swatch}
-            />
-          ))}
-        </span>
+            </span>
+            <span className="flex flex-wrap items-center gap-1 rounded-full border border-white/60 bg-white/70 px-2 py-1 text-xs text-ink-soft backdrop-blur-xl dark:border-white/10 dark:bg-white/10">
+              <Palette className="h-3.5 w-3.5" />
+              {COLOR_SWATCHES.map((swatch) => (
+                <button
+                  key={swatch}
+                  type="button"
+                  onClick={() => applyColor(swatch)}
+                  onMouseDown={(event) => event.preventDefault()}
+                  className={`h-5 w-5 rounded-full border border-black/10 shadow-sm transition-transform duration-100 ease-out active:scale-90 ${
+                    activeColor === swatch
+                      ? "scale-110 ring-2 ring-pixel-ink ring-offset-2"
+                      : ""
+                  }`}
+                  style={{ backgroundColor: swatch }}
+                  aria-label={`文字颜色 ${swatch}`}
+                  title={swatch}
+                />
+              ))}
+            </span>
+          </>
+        ) : null}
         <button
           type="button"
           onClick={() => setEmojiOpen((open) => !open)}
@@ -841,17 +850,19 @@ export default function RichTextEditor({
         />
       </div>
 
-      <div className="border-t border-white/50 bg-white/30 px-4 py-3 dark:border-white/10 dark:bg-white/5">
-        <p className="pixel-font mb-2 text-[10px] text-ink-soft">PREVIEW</p>
-        {draft.trim() ? (
-          <RichText
-            content={draft}
-            className="max-h-36 overflow-y-auto text-sm leading-relaxed text-ink"
-          />
-        ) : (
-          <p className="text-xs text-ink-faint">预览会显示格式效果</p>
-        )}
-      </div>
+      {!isGuestMode ? (
+        <div className="border-t border-white/50 bg-white/30 px-4 py-3 dark:border-white/10 dark:bg-white/5">
+          <p className="pixel-font mb-2 text-[10px] text-ink-soft">PREVIEW</p>
+          {draft.trim() ? (
+            <RichText
+              content={draft}
+              className="max-h-36 overflow-y-auto text-sm leading-relaxed text-ink"
+            />
+          ) : (
+            <p className="text-xs text-ink-faint">预览会显示格式效果</p>
+          )}
+        </div>
+      ) : null}
     </div>
   );
 }

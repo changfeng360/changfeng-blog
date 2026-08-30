@@ -48,6 +48,13 @@ function formatTime(value: string) {
   }).format(new Date(value));
 }
 
+function normalizeGuestContent(value: string) {
+  return String(value).replace(
+    /\[(?:\/?font(?:=[^\]]+)?|\/?color(?:=[^\]]+)?)\]/gi,
+    "",
+  );
+}
+
 function readLikedIds(): string[] {
   try {
     const value = window.localStorage.getItem(LIKE_STORAGE_KEY);
@@ -211,7 +218,7 @@ export default function Guestbook({
           action: "add",
           nickname,
           email,
-          content,
+          content: isAdmin ? content : normalizeGuestContent(content),
           images: draftImages,
         }),
       });
@@ -272,7 +279,9 @@ export default function Guestbook({
           parentId,
           nickname: isAdmin ? "长风" : replyNickname,
           email: replyEmail,
-          content: replyContent,
+          content: isAdmin
+            ? replyContent
+            : normalizeGuestContent(replyContent),
           images: replyImages,
         }),
       });
@@ -469,7 +478,13 @@ export default function Guestbook({
             placeholder="想说的话..."
             rows={6}
             maxLength={1000}
+            mode={isAdmin ? "full" : "guest"}
           />
+          {!isAdmin ? (
+            <p className="text-xs leading-relaxed text-ink-soft">
+              留言统一使用舒适的正文字体，可使用加粗、斜体、表情和图片表达个性。
+            </p>
+          ) : null}
           <GuestImageUploader
             images={draftImages}
             onChange={setDraftImages}
@@ -542,6 +557,7 @@ export default function Guestbook({
             placeholder="写下你的回复..."
             rows={4}
             maxLength={1000}
+            mode={isAdmin ? "full" : "guest"}
           />
           <GuestImageUploader
             images={replyImages}
@@ -779,7 +795,7 @@ function GuestMessageCard({
       </div>
 
       <RichText
-        content={message.content}
+        content={normalizeGuestContent(message.content)}
         className="mt-4 break-words text-sm leading-relaxed text-ink"
       />
       <GuestImages images={message.images} />
@@ -855,7 +871,7 @@ function GuestMessageCard({
                 ) : null}
               </div>
               <RichText
-                content={reply.content}
+                content={normalizeGuestContent(reply.content)}
                 className="mt-2 break-words text-sm leading-relaxed text-ink"
               />
               <GuestImages images={reply.images} />

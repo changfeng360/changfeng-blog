@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { ComponentType } from "react";
 import Link from "next/link";
 import {
@@ -22,6 +22,7 @@ import {
   RefreshCw,
   Reply,
   Save,
+  Search,
   Settings2,
   ThumbsUp,
   Trash2,
@@ -449,6 +450,7 @@ export default function AdminConsole() {
   const [token, setToken] = useState("");
   const [authenticated, setAuthenticated] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [contentLoading, setContentLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [status, setStatus] = useState("");
   const [kvActive, setKvActive] = useState<boolean | null>(null);
@@ -467,6 +469,10 @@ export default function AdminConsole() {
   >([]);
   const [guestbookLoading, setGuestbookLoading] = useState(false);
   const [guestbookError, setGuestbookError] = useState("");
+  const [guestbookQuery, setGuestbookQuery] = useState("");
+  const [guestbookFilter, setGuestbookFilter] = useState<
+    "all" | "unanswered" | "replied" | "images"
+  >("all");
   const [guestReplyTarget, setGuestReplyTarget] = useState<{
     messageId: string;
   } | null>(null);
@@ -482,6 +488,57 @@ export default function AdminConsole() {
   );
   const [photoModal, setPhotoModal] = useState<PhotoModalState | null>(null);
   const [musicModal, setMusicModal] = useState<MusicModalState | null>(null);
+  const hasOpenDraft = Boolean(
+    profileModal ||
+      postModal ||
+      projectModal ||
+      friendModal ||
+      photoModal ||
+      musicModal ||
+      guestReplyTarget,
+  );
+
+  const visibleGuestbookMessages = useMemo(() => {
+    const keyword = guestbookQuery.trim().toLowerCase();
+    return guestbookMessages.filter((message) => {
+      const authorReplies = (message.replies || []).filter(
+        (reply) => reply.isAuthor,
+      );
+      const hasImages =
+        Boolean(message.images?.length) ||
+        (message.replies || []).some((reply) => Boolean(reply.images?.length));
+      const matchesFilter =
+        guestbookFilter === "all" ||
+        (guestbookFilter === "unanswered" && authorReplies.length === 0) ||
+        (guestbookFilter === "replied" && authorReplies.length > 0) ||
+        (guestbookFilter === "images" && hasImages);
+      const searchable = [
+        message.nickname,
+        message.email || "",
+        message.content,
+        ...(message.replies || []).flatMap((reply) => [
+          reply.nickname,
+          reply.email || "",
+          reply.content,
+        ]),
+      ]
+        .join(" ")
+        .toLowerCase();
+      return matchesFilter && (!keyword || searchable.includes(keyword));
+    });
+  }, [guestbookFilter, guestbookMessages, guestbookQuery]);
+
+  useEffect(() => {
+    if (!hasOpenDraft) {
+      return;
+    }
+    const warnBeforeLeave = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", warnBeforeLeave);
+    return () => window.removeEventListener("beforeunload", warnBeforeLeave);
+  }, [hasOpenDraft]);
 
   function updateSectionSubtitle(key: string, value: string) {
     setSiteDraft((current) =>
@@ -601,16 +658,12 @@ export default function AdminConsole() {
   }
 
   async function checkStorage(authToken: string) {
-    try {
-      const data = (await api(
-        "auth",
-        { method: "POST", body: "{}" },
-        authToken,
-      )) as { kv?: boolean };
-      setKvActive(Boolean(data.kv));
-    } catch {
-      setKvActive(false);
-    }
+    const data = (await api(
+      "auth",
+      { method: "POST", body: "{}" },
+      authToken,
+    )) as { kv?: boolean };
+    setKvActive(Boolean(data.kv));
   }
 
   async function loadData(authToken: string) {
@@ -654,6 +707,21 @@ export default function AdminConsole() {
     await loadPosts(authToken);
   }
 
+  async function hydrateAdmin(authToken: string) {
+    setContentLoading(true);
+    try {
+      await loadData(authToken);
+    } catch (error) {
+      setStatus(
+        error instanceof Error
+          ? `后台已登录，部分内容同步失败：${error.message}`
+          : "后台已登录，部分内容同步失败",
+      );
+    } finally {
+      setContentLoading(false);
+    }
+  }
+
   async function login() {
     if (!token.trim()) {
       setStatus("请输入管理员令牌");
@@ -662,10 +730,10 @@ export default function AdminConsole() {
     setLoading(true);
     setStatus("");
     try {
-      await loadData(token);
       await checkStorage(token);
       window.sessionStorage.setItem("cf-admin-token", token);
       setAuthenticated(true);
+      void hydrateAdmin(token);
     } catch (error) {
       setStatus(error instanceof Error ? error.message : "登录失败");
     } finally {
@@ -680,10 +748,10 @@ export default function AdminConsole() {
     }
     setToken(savedToken);
     setLoading(true);
-    loadData(savedToken)
-      .then(async () => {
-        await checkStorage(savedToken);
+    checkStorage(savedToken)
+      .then(() => {
         setAuthenticated(true);
+        void hydrateAdmin(savedToken);
       })
       .catch(() => window.sessionStorage.removeItem("cf-admin-token"))
       .finally(() => setLoading(false));
@@ -1288,6 +1356,17 @@ export default function AdminConsole() {
               </div>
             </div>
             <div className="flex items-center gap-2">
+              {hasOpenDraft ? (
+                <span className="chip hidden text-accent-tangerine sm:inline-flex">
+                  DRAFT OPEN
+                </span>
+              ) : null}
+              {contentLoading ? (
+                <span className="chip hidden text-accent-blue sm:inline-flex">
+                  <RefreshCw className="h-3.5 w-3.5 animate-spin" />
+                  SYNCING
+                </span>
+              ) : null}
               <span
                 className={`chip hidden sm:inline-flex ${
                   kvActive === false
@@ -1805,13 +1884,48 @@ export default function AdminConsole() {
                 onSave={saveSite}
                 saving={saving}
               />
+              <div className="glass flex flex-col gap-3 rounded-4xl p-4 sm:flex-row sm:items-center sm:justify-between">
+                <label className="flex min-w-0 flex-1 items-center gap-2 rounded-full border border-white/60 bg-white/55 px-4 py-2.5 dark:border-white/10 dark:bg-white/10">
+                  <Search className="h-4 w-4 shrink-0 text-ink-soft" />
+                  <input
+                    type="search"
+                    value={guestbookQuery}
+                    onChange={(event) => setGuestbookQuery(event.target.value)}
+                    placeholder="搜索昵称、邮箱或留言内容"
+                    className="min-w-0 flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-ink-faint dark:text-white"
+                  />
+                </label>
+                <div className="flex gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0">
+                  {(
+                    [
+                      ["all", "全部"],
+                      ["unanswered", "待回复"],
+                      ["replied", "已回复"],
+                      ["images", "含图片"],
+                    ] as const
+                  ).map(([key, label]) => (
+                    <button
+                      key={key}
+                      type="button"
+                      onClick={() => setGuestbookFilter(key)}
+                      className={`chip shrink-0 ${
+                        guestbookFilter === key
+                          ? "border-pixel-ink bg-pixel-cream text-pixel-ink"
+                          : ""
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </div>
               {guestbookError ? (
                 <div className="rounded-3xl border border-white/60 bg-white/60 px-4 py-3 text-sm text-accent-pink shadow-apple-sm backdrop-blur-xl dark:border-white/10 dark:bg-white/10">
                   {guestbookError}
                 </div>
               ) : null}
               <div className="space-y-5">
-                {guestbookMessages.map((message) => (
+                {visibleGuestbookMessages.map((message) => (
                   <AdminGuestbookCard
                     key={message.id}
                     message={message}
@@ -1827,9 +1941,11 @@ export default function AdminConsole() {
                 ))}
                 {!guestbookLoading &&
                 !guestbookError &&
-                guestbookMessages.length === 0 ? (
+                visibleGuestbookMessages.length === 0 ? (
                   <div className="glass rounded-4xl p-10 text-center text-sm text-ink-soft">
-                    还没有留言
+                    {guestbookMessages.length === 0
+                      ? "还没有留言"
+                      : "没有符合当前筛选条件的留言"}
                   </div>
                 ) : null}
                 {guestbookLoading ? (
@@ -2839,6 +2955,13 @@ function formatFullTime(value: string) {
   }).format(new Date(value));
 }
 
+function normalizeGuestRichText(value: string) {
+  return String(value).replace(
+    /\[(?:\/?font(?:=[^\]]+)?|\/?color(?:=[^\]]+)?)\]/gi,
+    "",
+  );
+}
+
 function AdminGuestImages({ images }: { images?: string[] }) {
   if (!images || images.length === 0) {
     return null;
@@ -2942,7 +3065,7 @@ function AdminGuestbookCard({
       </div>
 
       <RichText
-        content={message.content}
+        content={normalizeGuestRichText(message.content)}
         className="mt-4 break-words text-sm leading-relaxed text-ink"
       />
       <AdminGuestImages images={message.images} />
@@ -3026,7 +3149,7 @@ function AdminGuestbookCard({
                 </div>
               </div>
               <RichText
-                content={reply.content}
+                content={normalizeGuestRichText(reply.content)}
                 className="mt-2 break-words text-sm leading-relaxed text-ink"
               />
               <AdminGuestImages images={reply.images} />

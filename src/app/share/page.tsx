@@ -8,7 +8,7 @@ import {
   Pencil,
   Plus,
   Search,
-  Star,
+  Sparkles,
 } from "lucide-react";
 import PageHeader from "@/components/PageHeader";
 import RichText from "@/components/RichText";
@@ -92,13 +92,13 @@ export default function SharePage() {
               FIND
             </span>
           </label>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0">
             {categories.map((item) => (
               <button
                 key={item}
                 type="button"
                 onClick={() => setCategory(item)}
-                className={`chip transition-transform duration-150 ease-out active:scale-95 ${
+                className={`chip shrink-0 transition-transform duration-150 ease-out active:scale-95 ${
                   category === item
                     ? "border-pixel-ink bg-pixel-cream text-pixel-ink shadow-pixel-sm"
                     : "hover:bg-white"
@@ -128,7 +128,7 @@ export default function SharePage() {
             ];
             return (
             <motion.article
-              key={friend.name}
+              key={friend.url}
               variants={fadeUp}
               className="card-hover glass relative rounded-4xl"
             >
@@ -179,17 +179,9 @@ export default function SharePage() {
                   content={friend.description}
                   className="mt-2 line-clamp-2 text-sm leading-relaxed text-ink-soft"
                 />
-                <div className="mt-5 flex items-center gap-1">
-                  {Array.from({ length: 5 }).map((_, index) => (
-                    <Star
-                      key={index}
-                      className={`h-3.5 w-3.5 ${
-                        index < friend.rating
-                          ? "fill-accent-gold text-accent-gold"
-                          : "text-ink-soft/30"
-                      }`}
-                    />
-                  ))}
+                <div className="mt-5 inline-flex w-fit items-center gap-2 rounded-full border border-accent-gold/20 bg-accent-gold/10 px-3 py-1.5 text-xs font-medium text-ink-soft">
+                  <Sparkles className="h-3.5 w-3.5 text-accent-gold" />
+                  {friend.rating >= 5 ? "精选推荐" : "值得收藏"}
                 </div>
                 <div className="mt-auto flex flex-wrap gap-1.5 pt-5">
                   {friend.tags.map((tag) => (

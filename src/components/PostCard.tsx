@@ -25,7 +25,7 @@ export default function PostCard({ post }: { post: Post }) {
       className="card-hover glass rounded-4xl"
     >
       <Link
-        href={`/article?slug=${encodeURIComponent(post.slug)}`}
+        href={`/blog/${encodeURIComponent(post.slug)}`}
         className="block p-6 sm:p-7"
       >
         <div className="flex items-center justify-between">

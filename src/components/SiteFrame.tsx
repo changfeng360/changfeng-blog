@@ -3,6 +3,7 @@
 import { usePathname } from "next/navigation";
 import Nav from "@/components/Nav";
 import Footer from "@/components/Footer";
+import AuroraParticles from "@/components/AuroraParticles";
 
 export default function SiteFrame({
   children,
@@ -14,9 +15,16 @@ export default function SiteFrame({
 
   return (
     <>
+      {!isAdmin ? <AuroraParticles /> : null}
       {!isAdmin ? <Nav /> : null}
-      <main id="main">{children}</main>
-      {!isAdmin ? <Footer /> : null}
+      <main id="main" className="relative z-10">
+        {children}
+      </main>
+      {!isAdmin ? (
+        <div className="relative z-10">
+          <Footer />
+        </div>
+      ) : null}
     </>
   );
 }

@@ -55,7 +55,9 @@ function fetchRuntimeContent() {
 
 export function useRuntimeContent() {
   const [content, setContent] = useState<RuntimeContent>(memoryCache || {});
-  const [loading, setLoading] = useState(!memoryCache);
+  // Every page already has a local, statically exported content snapshot.
+  // Runtime content refreshes that snapshot without blocking first paint.
+  const loading = false;
 
   useEffect(() => {
     let active = true;
@@ -63,7 +65,6 @@ export function useRuntimeContent() {
       if (active) {
         memoryCache = data;
         setContent(data);
-        setLoading(false);
       }
     });
     return () => {

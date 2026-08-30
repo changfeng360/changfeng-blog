@@ -115,7 +115,7 @@ export default function HomePage({
           <span className="chip pixel-font !text-[12px] text-accent-blue">
             01 // WELCOME
           </span>
-          <h1 className="mt-5 font-serif text-4xl font-medium leading-[1.12] text-ink sm:text-5xl">
+          <h1 className="editorial-title mt-5 font-serif text-4xl font-medium leading-[1.08] text-ink sm:text-6xl">
             {runtime.site?.sectionTitles?.welcome ||
               "Welcome to Changfeng’s blog"}
           </h1>
@@ -133,7 +133,7 @@ export default function HomePage({
         >
           <motion.div
             variants={fadeUp}
-            className="glass min-h-[480px] rounded-5xl p-6 sm:col-span-2 sm:row-span-2 sm:p-10"
+            className="glass min-h-[430px] rounded-5xl p-6 sm:col-span-2 sm:row-span-2 sm:p-10"
           >
             <div className="flex h-full flex-col">
               {editingProfile ? (
@@ -266,7 +266,7 @@ export default function HomePage({
                     className="mt-2 line-clamp-3 text-sm leading-relaxed text-ink-soft"
                   />
                   <Link
-                    href={`/article?slug=${encodeURIComponent(livePosts[0].slug)}`}
+                    href={`/blog/${encodeURIComponent(livePosts[0].slug)}`}
                     className="mt-auto inline-flex items-center gap-1 pt-5 text-sm font-medium text-accent-blue"
                   >
                     阅读全文
