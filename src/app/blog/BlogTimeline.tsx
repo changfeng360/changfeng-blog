@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import {
@@ -10,13 +10,14 @@ import {
   Pencil,
 } from "lucide-react";
 import PageHeader from "@/components/PageHeader";
+import GlassLens from "@/components/GlassLens";
 import RichText from "@/components/RichText";
 import AdminInlineEditor, {
   type AdminField,
 } from "@/components/admin/AdminInlineEditor";
 import { useAdmin } from "@/components/admin/AdminContext";
 import type { Post } from "@/data/content";
-import { fadeUp, SPRING_SOFT, staggerContainer } from "@/lib/motion";
+import { fadeUp, staggerContainer } from "@/lib/motion";
 import { useRuntimeContent } from "@/lib/useRuntimeContent";
 
 type RangeKey = "全部" | "日" | "周" | "月" | "年";
@@ -59,6 +60,7 @@ export default function BlogTimeline({ posts }: { posts: Post[] }) {
     null,
   );
   const [range, setRange] = useState<RangeKey>("全部");
+  const rangeGroupId = useId();
   const { content: runtime, loading } = useRuntimeContent();
 
   useEffect(() => {
@@ -145,25 +147,26 @@ export default function BlogTimeline({ posts }: { posts: Post[] }) {
       />
 
       <div className="mx-auto mt-10 max-w-3xl px-5 sm:px-8">
-        <div className="glass mx-auto flex w-fit rounded-full p-1">
+        <div
+          role="radiogroup"
+          aria-label="文章时间范围"
+          className="liquid-glass mx-auto flex w-fit p-1"
+        >
           {(Object.keys(ranges) as RangeKey[]).map((key) => (
-            <button
-              key={key}
-              type="button"
-              onClick={() => setRange(key)}
-              className={`relative h-9 rounded-full px-3 text-sm font-medium transition-colors duration-200 sm:px-4 ${
-                range === key ? "text-ink" : "text-ink-soft hover:text-ink"
-              }`}
-            >
-              {range === key ? (
-                <motion.span
-                  layoutId="blog-range-pill"
-                  className="absolute inset-0 rounded-full border border-white/60 bg-white/80 shadow-apple-sm"
-                  transition={SPRING_SOFT}
-                />
-              ) : null}
-              <span className="relative z-10">{key}</span>
-            </button>
+            <label key={key} className="relative cursor-pointer">
+              <input
+                type="radio"
+                name={rangeGroupId}
+                value={key}
+                checked={range === key}
+                onChange={() => setRange(key)}
+                className="sr-only"
+              />
+              <span className="liquid-glass-option px-3 text-sm font-medium sm:px-4">
+                {range === key ? <GlassLens layoutId={rangeGroupId} /> : null}
+                <span className="relative z-10">{key}</span>
+              </span>
+            </label>
           ))}
         </div>
       </div>
