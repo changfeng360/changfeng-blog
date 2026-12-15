@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { motion, useReducedMotion } from "framer-motion";
 import {
   Globe,
+  Network,
   Home,
   Package,
   Star,
@@ -16,6 +17,7 @@ import GlassLens from "./GlassLens";
 const items = [
   { href: "/", label: "首页", icon: Home },
   { href: "/blog", label: "文章", icon: Package },
+  { href: "/ds", label: "数据结构", icon: Network },
   { href: "/projects", label: "项目", icon: Star },
   { href: "/about", label: "关于", icon: UserRound },
   { href: "/share", label: "分享", icon: Globe },

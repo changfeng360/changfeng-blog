@@ -9,7 +9,7 @@ export default function ThemeToggle() {
   const pathname = usePathname();
   const isDark = settings.theme === "dark";
 
-  if (pathname.startsWith("/admin")) {
+  if (pathname.startsWith("/admin") || pathname === "/ds") {
     return null;
   }
 

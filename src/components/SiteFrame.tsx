@@ -12,6 +12,7 @@ export default function SiteFrame({
 }) {
   const pathname = usePathname();
   const isAdmin = pathname.startsWith("/admin");
+  if (pathname === "/ds") return <main id="main">{children}</main>;
 
   return (
     <>

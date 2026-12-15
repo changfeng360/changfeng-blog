@@ -11,7 +11,7 @@ export default function AdminFloating() {
   const pathname = usePathname();
   const [styleOpen, setStyleOpen] = useState(false);
 
-  if (!isAdmin || pathname.startsWith("/admin")) {
+  if (!isAdmin || pathname.startsWith("/admin") || pathname === "/ds") {
     return null;
   }
 

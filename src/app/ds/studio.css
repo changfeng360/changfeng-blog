@@ -1,0 +1,1086 @@
+.ds .arrayRead {
+  padding: 0 9px;
+  font: 12px Consolas, "Microsoft YaHei", monospace;
+}
+.ds .repeatOp {
+  display: flex;
+  gap: 4px;
+  padding: 2px;
+}
+.ds .repeatOp input {
+  font-size: 13px;
+  width: 52px;
+  border: 1px solid var(--stroke);
+  border-radius: 6px;
+  padding: 0 5px;
+}
+.ds .repeatOp button {
+  height: 25px;
+  background: var(--weak);
+  color: var(--blue);
+  border-radius: 5px;
+  white-space: nowrap;
+}
+.ds .repeatOp button:hover {
+  color: white;
+  background: #1768f5;
+}
+.ds .courseProgress {
+  font-size: 14px;
+  margin-top: 20px;
+  color: var(--blue);
+}
+.ds .slotChange {
+  animation: dsSlot 0.38s ease-out both;
+}
+.ds .slot rect {
+  transition: fill 0.22s;
+}
+@keyframes dsSlot {
+  from {
+    opacity: 0.2;
+    transform: translateY(-16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@media (max-width: 1160px) {
+  .ds .repeatOp + .arrayRead {
+    display: none;
+  }
+}
+@media (max-width: 590px) {
+  .ds .boardFoot:has(.repeatOp) {
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .ds .board:has(.repeatOp) {
+    height: 430px;
+  }
+}
+.ds .world.move .labCell,
+.ds .world.move .labEdge {
+  cursor: pointer;
+}
+.ds .world.move .labVertex {
+  cursor: grab;
+}
+.ds .labCell rect {
+  transition: fill 0.14s, stroke 0.14s;
+}
+.ds .command .treeInput {
+  width: clamp(165px, 16vw, 255px);
+  font-family: Consolas, monospace;
+  font-size: 14px;
+}
+.ds .treeAction {
+  height: 26px;
+  padding: 0 10px !important;
+  color: var(--blue);
+}
+.ds .treeScene .treeNode:hover ellipse {
+  stroke-width: 3.4;
+}
+.ds .treeScene .treeNode:active {
+  cursor: grabbing;
+}
+.ds .studio {
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--muted);
+  font-size: 14px;
+}
+.ds .studioNav {
+  height: 61px;
+  flex: none;
+  background: var(--paper);
+  padding: 0 20px;
+  border-bottom: 1px solid var(--stroke);
+  z-index: 3;
+}
+.ds .studioNav .row {
+  gap: 9px;
+}
+.ds .crumb {
+  color: var(--sub);
+}
+.ds .seg {
+  padding: 4px;
+  gap: 2px;
+  border-radius: 12px;
+  background: var(--muted);
+}
+.ds .seg button {
+  padding: 6px 16px;
+  gap: 7px;
+  font-weight: 600;
+}
+.ds .seg .on {
+  color: var(--blue);
+  background: var(--paper);
+  box-shadow: 0 1px 4px #234a7922;
+}
+.ds .studioBody,
+.ds .below {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+}
+.ds .split {
+  flex: 0 0 7px;
+  cursor: col-resize;
+  background: var(--muted);
+  border-left: 1px solid var(--stroke);
+  border-right: 1px solid var(--stroke);
+}
+.ds .split:hover {
+  background: var(--blue);
+}
+.ds .guide {
+  width: min(var(--left), 36vw);
+  overflow: auto;
+  flex: none;
+  background: var(--paper);
+  padding: 32px 26px;
+}
+.ds .guide .kicker {
+  font-weight: 600;
+  color: var(--blue);
+  font-size: 13px;
+  margin-bottom: 13px;
+}
+.ds .guide h2 {
+  font-size: 24px;
+  margin-bottom: 13px;
+}
+.ds .guide h4 {
+  font-size: 16px;
+  margin: 23px 0 6px;
+}
+.ds .guide p {
+  font-size: 15px;
+  line-height: 1.95;
+  color: color-mix(in srgb, var(--ink) 82%, var(--sub));
+}
+.ds .guide .hint {
+  padding: 15px 17px;
+  background: var(--weak);
+  border-radius: 13px;
+  margin: 21px 0;
+}
+.ds .hint strong {
+  color: var(--blue);
+  margin-bottom: 4px;
+}
+.ds .hint p,
+.ds .guide .cost,
+.ds .guide details p {
+  font-size: 14px;
+}
+.ds .guide details {
+  margin: 20px 0;
+  border-top: 1px solid var(--stroke);
+  border-bottom: 1px solid var(--stroke);
+  padding: 14px 0;
+}
+.ds .guide summary {
+  color: var(--blue);
+  cursor: pointer;
+  font-weight: 600;
+}
+.ds .guide .primary,
+.ds .guide .secondary {
+  width: 100%;
+  margin-top: 10px;
+}
+.ds .stage,
+.ds .rightPanel,
+.ds .editor {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+  flex: 1;
+  background: var(--paper);
+}
+.ds .controls {
+  padding: 13px 19px 10px;
+  border-bottom: 1px solid var(--stroke);
+  background: var(--paper);
+}
+.ds .command,
+.ds .command label,
+.ds .viewLine,
+.ds .player,
+.ds .caption,
+.ds .editorTop {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.ds .command,
+.ds .viewLine {
+  flex-wrap: wrap;
+}
+.ds .command {
+  font-size: 13px;
+  gap: 9px;
+}
+.ds .command label {
+  gap: 7px;
+  color: var(--sub);
+  white-space: nowrap;
+}
+.ds .command input,
+.ds .command select,
+.ds .viewTabs select,
+.ds .player select {
+  height: 34px;
+  font-size: 13px;
+  border: 1px solid var(--stroke);
+  padding: 0 9px;
+  border-radius: 8px;
+  color: var(--ink);
+}
+.ds .command select {
+  font-weight: 600;
+  color: var(--blue);
+  background: var(--weak);
+  border-color: transparent;
+  width: 126px;
+}
+.ds .command input {
+  width: 143px;
+}
+.ds .command input[type="number"] {
+  width: 57px;
+  appearance: textfield;
+}
+.ds .command input::-webkit-inner-spin-button {
+  appearance: none;
+}
+.ds .command .reuse {
+  font-size: 12px;
+  color: var(--blue);
+  padding: 3px;
+}
+.ds .command .primary {
+  min-height: 34px;
+  font-size: 13px;
+  padding: 0 19px;
+  border-radius: 8px;
+  margin-left: auto;
+}
+.ds .command .icon {
+  margin: 0 -6px;
+  color: var(--sub);
+}
+.ds .viewLine {
+  margin-top: 11px;
+  justify-content: space-between;
+  gap: 4px;
+}
+.ds .viewTabs {
+  gap: 4px;
+  font-size: 12px;
+  color: var(--sub);
+}
+.ds .viewTabs select,
+.ds .player select {
+  height: 28px;
+  border-color: transparent;
+  background: var(--muted);
+  padding: 0 5px;
+  font-size: 12px;
+}
+.ds .viewTabs button:not(.icon) {
+  padding: 4px 9px;
+  border: 1px solid var(--stroke);
+  border-radius: 7px;
+}
+.ds .viewTabs button.on {
+  border-color: transparent;
+}
+.ds .board {
+  flex: 1;
+  min-height: 230px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  position: relative;
+  background-color: var(--muted);
+  overflow: hidden;
+}
+.ds .world {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  inset: 0;
+  user-select: none;
+  touch-action: none;
+  cursor: grab;
+}
+.ds .world.pen,
+.ds .world.hi,
+.ds .world.link,
+.ds .world.box {
+  cursor: crosshair;
+}
+.ds .dsNode {
+  cursor: move;
+}
+.ds .tools {
+  position: relative;
+  gap: 1px;
+  border-radius: 11px;
+  border: 1px solid var(--stroke);
+  background: var(--paper);
+  box-shadow: 0 3px 12px #1731570a;
+  padding: 4px;
+  z-index: 1;
+  color: var(--sub);
+  font-size: 12px;
+}
+.ds .board > .tools {
+  top: 13px;
+}
+.ds .tools .icon {
+  width: 30px;
+  height: 30px;
+}
+.ds .tools button:not(.icon) {
+  padding: 0 5px;
+}
+.ds .tools i {
+  margin: 0 4px;
+}
+.ds .boardFoot {
+  position: absolute;
+  bottom: 13px;
+  left: 14px;
+  right: 14px;
+  display: flex;
+  justify-content: space-between;
+  pointer-events: none;
+}
+.ds .boardFoot .tools {
+  pointer-events: auto;
+  padding: 2px;
+}
+.ds .boardMenu,
+.ds .mobileNav {
+  display: grid;
+  z-index: 5;
+  position: absolute;
+  background: var(--paper);
+  border: 1px solid var(--stroke);
+  border-radius: 10px;
+  padding: 6px;
+  box-shadow: 0 4px 20px #14264d17;
+  top: 58px;
+  right: 5%;
+}
+.ds .boardMenu button,
+.ds .mobileNav button {
+  padding: 8px;
+  border-radius: 6px;
+  justify-content: flex-start;
+}
+.ds .boardMenu button:hover,
+.ds .mobileNav button:hover {
+  background: var(--weak);
+}
+.ds .transport {
+  flex: none;
+  border-top: 1px solid var(--stroke);
+  padding: 12px 21px;
+  background: var(--paper);
+}
+.ds .caption {
+  font-size: 14px;
+  min-height: 25px;
+  color: var(--ink);
+  overflow: auto;
+  max-height: 76px;
+}
+.ds .caption span {
+  font-size: 12px;
+  background: var(--weak);
+  color: var(--blue);
+  border-radius: 6px;
+  padding: 3px 8px;
+  white-space: nowrap;
+}
+.ds .caption strong {
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.ds .caption em {
+  color: var(--blue);
+  font-style: normal;
+  margin-left: auto;
+}
+.ds .caption.bad {
+  color: #d94b4b;
+}
+.ds .deep {
+  font-family: Consolas, monospace;
+  font-size: 12px;
+  color: var(--sub);
+  margin-top: 6px;
+  max-height: 36px;
+  overflow: auto;
+}
+.ds .player {
+  gap: 6px;
+  margin-top: 9px;
+  color: var(--sub);
+  font-size: 14px;
+}
+.ds .timeline {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: 1;
+  height: 28px;
+  min-width: 32px;
+  margin: 0 11px;
+}
+.ds .timeline button {
+  position: absolute;
+  top: 21px;
+  transform: translateX(-50%);
+  background: #92afe1;
+  height: 6px;
+  width: 6px;
+  border-radius: 50%;
+}
+.ds .timeline button:hover,
+.ds .timeline .here {
+  background: var(--blue);
+  transform: translateX(-50%) scale(1.45);
+}
+.ds .annotation {
+  position: absolute;
+  top: 14px;
+  left: 16px;
+  color: var(--amber);
+  border: 2px solid currentColor;
+  border-radius: 53% 46% 52% 47%;
+  font: bold 16px/1.5 KaiTi, serif;
+  transform: rotate(-6deg);
+  padding: 2px 13px;
+  animation: mark-in 0.3s ease-out;
+}
+.ds .trail {
+  animation: dsFade 0.52s forwards;
+  opacity: 0;
+}
+.ds .traceArrow {
+  animation: dsDraw 0.4s ease-out;
+}
+@keyframes dsDraw {
+  from {
+    stroke-dasharray: 1 900;
+  }
+  to {
+    stroke-dasharray: 900 0;
+  }
+}
+@keyframes dsFade {
+  from {
+    opacity: 0.55;
+  }
+  to {
+    opacity: 0;
+  }
+}
+@keyframes mark-in {
+  from {
+    transform: rotate(-16deg) scale(0.6);
+    opacity: 0.1;
+  }
+}
+@media (max-width: 1200px) {
+  .ds .annotation {
+    display: none;
+  }
+}
+.ds .player input {
+  width: 100%;
+  margin: 0;
+  accent-color: var(--blue);
+  cursor: pointer;
+  height: 5px;
+}
+.ds .player small {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.ds .player .play {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  flex: none;
+}
+.ds .rightPanel {
+  flex: 0 0 min(var(--right), 45vw);
+}
+.ds .below {
+  border-top: 1px solid var(--stroke);
+  flex: 0 0 clamp(164px, 27vh, 340px);
+}
+.ds .editorTop,
+.ds .viewPanel h4 {
+  height: 38px;
+  border-bottom: 1px solid var(--stroke);
+  font-size: 13px;
+  padding: 0 15px;
+  flex: none;
+  background: var(--muted);
+  color: var(--sub);
+}
+.ds .editorTop .row {
+  gap: 4px;
+}
+.ds .run {
+  font-size: 12px;
+  color: #09835b;
+  background: #d9f7ed;
+  padding: 3px 10px;
+  border-radius: 7px;
+  gap: 5px;
+}
+.ds .codeBody {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  font: 14px/23px Consolas, "Microsoft YaHei", monospace;
+  letter-spacing: 0;
+  font-variant-ligatures: none;
+}
+.ds .area,
+.ds .gutter {
+  overflow: hidden;
+  position: relative;
+}
+.ds .area {
+  flex: 1;
+}
+.ds .gutter {
+  width: 48px;
+  flex: none;
+  color: var(--sub);
+  background: var(--muted);
+  padding-top: 10px;
+}
+.ds .gutter button {
+  display: block;
+  height: 23px;
+  width: 100%;
+  text-align: right;
+  padding-right: 12px;
+  position: relative;
+  font-size: 12px;
+}
+.ds .gutter button:hover:before,
+.ds .gutter .bp:before {
+  content: "";
+  background: #ed5463;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  position: absolute;
+  left: 6px;
+  top: 7px;
+}
+.ds .area > div,
+.ds .area textarea {
+  font: inherit;
+  white-space: pre;
+  word-wrap: normal;
+  tab-size: 2;
+  padding: 10px 0 20px 13px;
+  letter-spacing: 0;
+  border: 0;
+  margin: 0;
+}
+.ds .area > div {
+  min-width: 100%;
+  width: max-content;
+}
+.ds .area > div > div {
+  height: 23px;
+}
+.ds .area textarea {
+  position: absolute;
+  resize: none;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  outline: none;
+  overflow: auto;
+  background: transparent;
+  color: transparent;
+  caret-color: var(--ink);
+  -webkit-text-fill-color: transparent;
+}
+.ds .area textarea::selection {
+  background: #5588ff3a;
+  color: transparent;
+}
+.ds .codeLine,
+.ds .badline,
+.ds .linkLine {
+  background: var(--weak);
+  box-shadow: -13px 0 var(--weak);
+}
+.ds .badline {
+  background: #f3555733;
+}
+.ds .linkLine {
+  background: #e2bb4633;
+}
+.ds .keyword {
+  color: #8756d9;
+}
+.ds .comment {
+  color: #788fa6;
+}
+.ds .string {
+  color: #138462;
+}
+.ds .num {
+  color: #c76924;
+}
+.ds.night .keyword {
+  color: #c094ff;
+}
+.ds.night .string {
+  color: #66ddb8;
+}
+.ds .editorBottom {
+  height: 31px;
+  border-top: 1px solid var(--stroke);
+  color: var(--sub);
+  font-size: 12px;
+  padding: 0 13px;
+  white-space: pre;
+  overflow: auto;
+  flex: none;
+}
+.ds .inspectors {
+  overflow: auto;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  border-left: 1px solid var(--stroke);
+}
+.ds .rightPanel .editor + .inspectors {
+  max-height: 48vh;
+}
+.ds .viewPanel h4 {
+  height: 33px;
+  font-weight: 600;
+  position: sticky;
+  top: 0;
+}
+.ds .viewPanel small {
+  display: block;
+  padding: 6px 15px;
+  color: var(--sub);
+}
+.ds table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 13px;
+  text-align: left;
+}
+.ds td,
+.ds th {
+  border-bottom: 1px solid var(--stroke);
+  padding: 5px 12px;
+}
+.ds tbody tr {
+  cursor: pointer;
+  font-family: Consolas, "Microsoft YaHei", monospace;
+}
+.ds tbody tr:hover,
+.ds .chosen {
+  background: var(--weak);
+  color: var(--blue);
+}
+.ds .hot {
+  color: #da8613;
+}
+.ds .stackItem {
+  padding: 9px 14px;
+  border-bottom: 1px solid var(--stroke);
+}
+.ds .stackItem button {
+  font-family: Consolas, monospace;
+  margin-right: 9px;
+  color: var(--blue);
+}
+.ds .counts {
+  display: flex;
+  justify-content: space-around;
+  font-size: 12px;
+  color: var(--sub);
+  margin: 9px;
+}
+.ds .counts b {
+  display: block;
+  text-align: center;
+  font-size: 14px;
+  color: var(--ink);
+}
+.ds .chapter {
+  position: fixed;
+  top: 55px;
+  left: 18px;
+  background: var(--paper);
+  z-index: 99;
+  border-radius: 16px;
+  box-shadow: 0 20px 60px #13274a30;
+  padding: 15px;
+  width: 270px;
+  max-height: 88vh;
+  overflow: auto;
+}
+.ds .chapter h3 {
+  margin: 8px 12px;
+  font-size: 17px;
+}
+.ds .chapter button {
+  display: flex;
+  width: 100%;
+  justify-content: space-between;
+  padding: 10px 14px;
+  border-radius: 8px;
+}
+.ds .chapter button:hover {
+  background: var(--muted);
+}
+.ds
+  .fullscreen
+  :is(.studioNav, .guide, .split, .rightPanel, .below, .controls) {
+  display: none;
+}
+.ds .fullscreen .board {
+  height: 80vh;
+  flex: 1;
+}
+@media (max-height: 740px) and (min-width: 901px) {
+  .ds .studioNav {
+    height: 48px;
+  }
+  .ds .controls {
+    padding: 6px 12px;
+  }
+  .ds .viewLine {
+    margin-top: 5px;
+  }
+  .ds .transport {
+    padding: 5px 14px;
+  }
+  .ds .board {
+    min-height: 168px;
+  }
+  .ds .below {
+    flex-basis: 25vh;
+  }
+  .ds .player {
+    margin-top: 4px;
+  }
+}
+@media (max-width: 1120px) {
+  .ds .wrap {
+    width: 93%;
+  }
+  .ds .courses {
+    gap: 15px;
+  }
+  .ds .picture {
+    height: 127px;
+  }
+  .ds .heroText p {
+    font-size: 15px;
+  }
+  .ds .hero {
+    min-height: 295px;
+  }
+  .ds nav {
+    gap: 25px;
+  }
+  .ds .studioBody {
+    overflow: auto;
+  }
+  .ds .rightPanel {
+    flex-basis: 32vw;
+  }
+  .ds .guide {
+    width: 30vw;
+    padding: 22px 16px;
+  }
+  .ds .tools .icon {
+    width: 26px;
+  }
+  .ds .controls {
+    padding: 8px;
+  }
+  .ds .command input {
+    width: 119px;
+  }
+  .ds .command {
+    gap: 8px;
+  }
+}
+@media (max-width: 900px) {
+  .ds .courses {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .ds .picture {
+    height: 152px;
+  }
+  .ds nav,
+  .ds .crumb,
+  .ds .split,
+  .ds .actions i,
+  .ds .actions a {
+    display: none;
+  }
+  .ds .actions .mobile {
+    display: flex;
+  }
+  .ds .dashboard {
+    grid-template-columns: 1fr;
+  }
+  .ds .pageIntro {
+    flex-wrap: wrap;
+  }
+  .ds .heroTree {
+    right: 0;
+    width: 44%;
+  }
+  .ds .heroText {
+    padding: 40px 0 40px 4%;
+  }
+  .ds .studio,
+  .ds .studioBody,
+  .ds .stage {
+    height: auto;
+    overflow: visible;
+    display: block;
+  }
+  .ds .guide {
+    width: 100%;
+  }
+  .ds .studioNav {
+    position: sticky;
+    top: 0;
+    flex-wrap: wrap;
+    height: auto;
+    min-height: 55px;
+    padding: 7px 10px;
+  }
+  .ds .studioNav .row {
+    gap: 4px;
+  }
+  .ds .studioNav .seg {
+    position: static;
+    transform: none;
+  }
+  .ds .rightPanel {
+    width: 100%;
+  }
+  .ds .board {
+    height: 370px;
+  }
+  .ds .below {
+    flex-direction: column;
+  }
+  .ds .editor {
+    height: 355px;
+    flex: none;
+  }
+  .ds .heroText .row {
+    gap: 8px;
+  }
+  .ds .hero .primary,
+  .ds .hero .secondary {
+    padding: 0 15px;
+    font-size: 14px;
+  }
+  .ds .inspectors {
+    flex: none;
+  }
+  .ds .studio.fullscreen {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    overflow: auto;
+  }
+}
+@media (max-width: 680px) {
+  .ds .topbar .wrap {
+    height: 60px;
+  }
+  .ds .brand {
+    font-size: 17px;
+  }
+  .ds .actions {
+    gap: 5px;
+  }
+  .ds .hero {
+    flex-direction: column;
+    margin-top: 18px;
+    border-radius: 18px;
+  }
+  .ds .heroTree {
+    position: relative;
+    width: 95%;
+    height: 215px;
+    margin: 10px 0 2px;
+  }
+  .ds .heroText {
+    padding: 32px 16px 0;
+    text-align: center;
+  }
+  .ds .eyebrow {
+    font-size: 10px;
+    justify-content: center;
+  }
+  .ds .hero h1 {
+    font-size: 38px;
+  }
+  .ds .heroText p {
+    font-size: 13px;
+  }
+  .ds .heroText .row {
+    margin-top: 21px;
+  }
+  .ds .courseHead {
+    margin: 25px 0 14px;
+  }
+  .ds h2 {
+    font-size: 21px;
+  }
+  .ds .search {
+    width: 54%;
+    font-size: 12px;
+  }
+  .ds .filters {
+    gap: 2px;
+    overflow: auto;
+    margin-bottom: 14px;
+  }
+  .ds .filters button {
+    padding: 6px 10px;
+    font-size: 12px;
+  }
+  .ds .courses {
+    gap: 10px;
+  }
+  .ds .picture {
+    height: 102px;
+  }
+  .ds .label {
+    padding: 10px 12px;
+  }
+  .ds .label h3 {
+    font-size: 16px;
+  }
+  .ds .label p,
+  .ds .meta {
+    font-size: 11px;
+  }
+  .ds .label p {
+    margin-bottom: 9px;
+  }
+  .ds .star {
+    width: 25px;
+    height: 25px;
+    top: 1px;
+    right: 1px;
+  }
+  .ds .star svg {
+    width: 15px;
+  }
+  .ds .recent,
+  .ds footer {
+    font-size: 11px;
+  }
+  .ds .recent {
+    padding: 10px;
+    gap: 6px;
+  }
+  .ds .mapPlane button {
+    font-size: 13px;
+    width: 107px;
+    padding: 7px;
+  }
+  .ds .mapPlane small {
+    font-size: 10px;
+  }
+  .ds .mapRoot {
+    width: 78px;
+    font-size: 13px;
+    flex-direction: column;
+    padding: 12px 0;
+  }
+  .ds .seg button {
+    font-size: 12px;
+    padding: 5px;
+  }
+  .ds .studioNav .seg {
+    order: 3;
+    margin: 4px auto;
+  }
+  .ds .studioNav {
+    justify-content: space-around;
+  }
+  .ds .command .primary {
+    margin-left: 0;
+  }
+  .ds .board > .tools {
+    width: 95%;
+    flex-wrap: wrap;
+  }
+  .ds .boardFoot {
+    left: 4px;
+    right: 4px;
+  }
+  .ds .player {
+    gap: 1px;
+  }
+  .ds .timeline {
+    margin: 0 6px;
+  }
+  .ds .player .icon {
+    width: 25px;
+  }
+  .ds .transport {
+    padding: 10px;
+  }
+  .ds .caption {
+    font-size: 12px;
+  }
+  .ds .dsModal section {
+    padding: 19px;
+  }
+  .ds .viewTabs button:not(.icon) {
+    padding: 5px 8px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ds * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
