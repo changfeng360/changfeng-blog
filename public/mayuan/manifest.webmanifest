@@ -1,0 +1,15 @@
+{
+  "id": "/mayuan/",
+  "name": "马原随身练",
+  "short_name": "马原随身练",
+  "lang": "zh-CN",
+  "start_url": "/mayuan/",
+  "scope": "/mayuan/",
+  "display": "standalone",
+  "theme_color": "#edf5ff",
+  "background_color": "#edf5ff",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"}
+  ]
+}
