@@ -6,11 +6,17 @@
   const padIcon = $("#pad"), tips = $("#pad-tips");
   let pad = null, cursor = null, enabled = true, blocked = false;
   let frame = 0, idle = 0, previous = null, direction = 0, repeatAt = 0;
-  let generation = 0, phone = false;
-  try { enabled = localStorage.getItem(settingsKey) !== "off"; } catch { /* Session only */ }
+  let generation = 0, phone = false, onlyRight = false;
+  try {
+    enabled = localStorage.getItem(settingsKey) !== "off";
+    onlyRight = localStorage.getItem(settingsKey + ".onlyRight") === "on";
+  } catch { /* Session only */ }
 
   function actuator() {
     return pad?.vibrationActuator || pad?.hapticActuators?.[0];
+  }
+  function patternText() {
+    return onlyRight ? "答对强震两次，答错不震动。" : "答对强震两次，答错轻震一次。";
   }
   function settings() {
     modal("手柄设置", `
@@ -24,10 +30,11 @@
         <dt><kbd>菜单</kbd></dt><dd>打开答题卡</dd>
       </dl>
       <button class="pad-switch" data-pad="toggle" role="switch"><span>答题震动</span><strong></strong></button>
+      <button class="pad-switch" data-pad="onlyRight" role="switch"><span>仅答对时震动</span><strong></strong></button>
       <div class="pad-tools">
         <button data-pad="right">测试答对</button><button data-pad="wrong">测试答错</button>
       </div>
-      <p id="pad-report" role="status">答对短震一次，答错强震两次。模拟考试交卷前不提示对错。</p>`);
+      <p id="pad-report" role="status">${patternText()}模拟考试交卷前不提示对错。</p>`);
     updateSettings();
   }
   function updateSettings() {
@@ -43,7 +50,13 @@
     const toggle = dialog.querySelector(".pad-switch");
     toggle.setAttribute("aria-checked",String(enabled));
     toggle.querySelector("strong").textContent = enabled ? "开" : "关";
-    for (const b of dialog.querySelectorAll(".pad-tools button")) b.disabled = !pad || !enabled;
+    const reward = dialog.querySelector('[data-pad="onlyRight"]');
+    reward.disabled = !enabled;
+    reward.setAttribute("aria-checked",String(onlyRight));
+    reward.querySelector("strong").textContent = onlyRight ? "开" : "关";
+    for (const b of dialog.querySelectorAll(".pad-tools button")) {
+      b.disabled = !pad || !enabled || (onlyRight && b.dataset.pad === "wrong");
+    }
   }
   function stopEffects() {
     generation++;
@@ -55,12 +68,16 @@
   }
   async function feedback(correct, test = false) {
     if (!pad || !enabled || document.hidden || !document.hasFocus()) return;
+    if (!correct && onlyRight) {
+      stopEffects();
+      return;
+    }
     const token = ++generation, motor = actuator();
     const report = message => {
       if (test && token === generation && $("#pad-report")) $("#pad-report").textContent = message;
     };
-    const duration = correct ? 150 : 240;
-    const strong = correct ? 0.65 : 1, weak = correct ? 0.85 : 1;
+    const duration = correct ? 240 : 85;
+    const strong = correct ? 1 : 0.18, weak = correct ? 1 : 0.35;
     async function pulse() {
       if (motor?.playEffect) {
         const result = await motor.playEffect("dual-rumble", {
@@ -68,22 +85,22 @@
         });
         if (result === "preempted" || result === false) throw Error("Interrupted");
       } else if (motor?.pulse) {
-        if (await motor.pulse(correct ? 0.8 : 1, duration) === false) throw Error("Unavailable");
+        if (await motor.pulse(correct ? 1 : 0.3, duration) === false) throw Error("Unavailable");
       } else throw Error("No gamepad motor");
     }
     try {
       const start = performance.now();
       await pulse();
-      if (!correct && token === generation) {
+      if (correct && token === generation) {
         // Some implementations resolve immediately, others when the motor stops.
         await new Promise(resolve => setTimeout(resolve,Math.max(0, duration+110-(performance.now()-start))));
         if (token !== generation) return;
         await pulse();
       }
-      report(correct ? "已发送一次短震。" : "已发送两次强震。");
+      report(correct ? "已发送两次强震。" : "已发送一次轻震。");
     } catch {
       if (token !== generation) return;
-      try { phone = !!navigator.vibrate?.(correct ? duration : [duration,110,duration]); } catch { phone = false; }
+      try { phone = !!navigator.vibrate?.(correct ? [duration,110,duration] : duration); } catch { phone = false; }
       report(phone ? "手柄震动不可用，已请求手机震动。" : "未能触发震动。请检查手柄、连接方式和浏览器支持。");
     }
   }
@@ -94,7 +111,13 @@
       enabled = !enabled;
       if (!enabled) stopEffects();
       try { localStorage.setItem(settingsKey,enabled ? "on" : "off"); } catch { /* Session only */ }
-      $("#pad-report").textContent = enabled ? "已开启答题震动。" : "已关闭答题震动。";
+      $("#pad-report").textContent = enabled ? patternText() : "已关闭答题震动。";
+      updateSettings();
+    } else if (action === "onlyRight") {
+      onlyRight = !onlyRight;
+      stopEffects();
+      try { localStorage.setItem(settingsKey + ".onlyRight",onlyRight ? "on" : "off"); } catch { /* Session only */ }
+      $("#pad-report").textContent = patternText();
       updateSettings();
     } else feedback(action === "right",true);
   });

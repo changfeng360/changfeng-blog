@@ -234,3 +234,5 @@ dialog h3 {font-size:16px}
   #brand button svg {width:16px}
   .pad-guide {gap:10px}
 }
+.pad-switch + .pad-switch {margin-top:8px}
+.pad-switch:disabled {opacity:.5}
