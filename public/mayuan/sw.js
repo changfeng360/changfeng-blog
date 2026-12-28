@@ -1,33 +1,20 @@
-// Bump on any change to the offline bundle. Open sessions keep their own version.
-const prefix = "changfeng-mayuan-";
-const version = prefix + "1";
-const root = new URL(self.registration.scope);
-const assets = ["./", "app.js", "style.css", "questions.json",
-  "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png"
-].map(path => new URL(path, root).href);
-
-self.addEventListener("install", event => {
-  event.waitUntil(caches.open(version).then(cache =>
-    cache.addAll(assets.map(url => new Request(url, { cache: "reload" })))
-  ));
-});
-self.addEventListener("activate", event => {
-  event.waitUntil((async () => {
-    for (const key of await caches.keys()) {
-      if (key.startsWith(prefix) && key !== version) await caches.delete(key);
-    }
-    await self.clients.claim();
-  })());
-});
+// Older installations cached the original HTML. Prefer the new entry online,
+// retaining the old practice page as a fallback for existing offline users.
+const oldCache = "changfeng-mayuan-1";
+self.addEventListener("install", event => event.waitUntil(self.skipWaiting()));
+self.addEventListener("activate", event => event.waitUntil(self.clients.claim()));
 self.addEventListener("fetch", event => {
-  if (event.request.method !== "GET") return;
-  const url = new URL(event.request.url);
-  if (url.origin !== root.origin) return;
-  if (url.pathname === root.pathname || url.pathname === root.pathname + "index.html") {
-    url.href = root.href;
-  }
-  if (!assets.includes(url.href)) return;
-  event.respondWith(caches.open(version).then(async cache =>
-    (await cache.match(url.href)) || fetch(event.request)
-  ));
+  const request = event.request;
+  if (request.method !== "GET" || !request.url.startsWith(self.registration.scope)) return;
+  event.respondWith((async () => {
+    const cache = await caches.open(oldCache);
+    if (request.mode === "navigate") {
+      try {
+        const response = await fetch(request, { cache: "no-store" });
+        if (response.ok) return response;
+      } catch { /* Offline */ }
+      return (await cache.match(self.registration.scope)) || Response.error();
+    }
+    return (await cache.match(request)) || fetch(request);
+  })());
 });
