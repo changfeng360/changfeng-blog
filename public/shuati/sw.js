@@ -1,8 +1,8 @@
 // Bump on any change to the offline bundle. Open sessions keep their current UI until navigation.
 const prefix = "changfeng-shuati-";
-const version = prefix + "5";
+const version = prefix + "6";
 const root = new URL(self.registration.scope);
-const assets = ["./?v=5", "app.js?v=5", "gamepad.js?v=5", "style.css?v=5", "mayuan.json", "maogai.json",
+const assets = ["./?v=6", "app.js?v=6", "gamepad.js?v=6", "style.css?v=6", "mayuan.json", "maogai.json",
   "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png"
 ].map(path => new URL(path, root).href);
 
@@ -11,7 +11,7 @@ self.addEventListener("install", event => {
     cache.addAll(assets.map(url => new Request(url, { cache: "reload" }))).then(async () => {
       // Don't activate a shell that points at a previous asset revision.
       const html = await (await cache.match(assets[0])).text();
-      if (!html.includes('src="gamepad.js?v=5"')) throw new Error("Incomplete quiz update");
+      if (!html.includes('src="gamepad.js?v=6"')) throw new Error("Incomplete quiz update");
     })
   ).then(() => self.skipWaiting()));
 });

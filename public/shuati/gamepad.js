@@ -3,15 +3,68 @@
 // Standard Gamepad layout. Keep the controller optional for touch-only browsers.
 (() => {
   const settingsKey = "changfeng.shuati.rumble";
+  const layoutKey = "changfeng.shuati.controllerLayout";
+  let layout = "auto", isPS = false, raw = "", model = "";
   const padIcon = $("#pad"), tips = $("#pad-tips");
+  let connectedId = null, connectedIndex = null;
   let pad = null, cursor = null, enabled = true, blocked = false;
   let frame = 0, idle = 0, previous = null, direction = 0, repeatAt = 0;
   let generation = 0, phone = false, onlyRight = false;
   try {
+    const preference = localStorage.getItem(layoutKey);
+    if (preference === "ps" || preference === "xbox") layout = preference;
     enabled = localStorage.getItem(settingsKey) !== "off";
     onlyRight = localStorage.getItem(settingsKey + ".onlyRight") === "on";
   } catch { /* Session only */ }
 
+  function sonyModel(id) {
+    if (/dualsense[ -]?edge|0df2/i.test(id)) return "DualSense Edge";
+    if (/dual[ -]?sense|0ce6|0e5f|ps5/i.test(id)) return "DualSense";
+    if (/dual[ -]?shock[ -]?4|05c4|09cc|0ba0|ps4/i.test(id)) return "DualShock 4";
+    if (/playstation|054c|sony|^wireless controller$/i.test(id)) return "PlayStation";
+    return "";
+  }
+  function configure() {
+    model = sonyModel(pad?.id || "");
+    isPS = layout === "ps" || (layout === "auto" && !!model);
+    raw = "";
+    // A standardized pad already has × at button 0. Only translate raw reports.
+    if (isPS && pad && pad.mapping !== "standard" &&
+        (pad.axes.length >= 8 || pad.buttons.length < 16)) {
+      const a = pad.axes;
+      raw = a.length === 8 && ((a[2] < -0.6 && a[5] < -0.6) ||
+        (pad.buttons.length === 13 && a[3] > -0.6 && a[4] > -0.6)) ? "linux" : "hid";
+    }
+    previous = null;
+    direction = 0;
+  }
+  const faces = {
+    confirm: ["A", "叉", "M5 5L19 19M19 5L5 19"],
+    back: ["B", "圆圈", "M21 12a9 9 0 1 1-18 0a9 9 0 1 1 18 0"],
+    submit: ["X", "方块", "M4 4h16v16H4z"],
+    star: ["Y", "三角", "M12 3L22 20H2z"]
+  };
+  function keycap(key) {
+    const face = faces[key];
+    if (face && isPS) {
+      return `<kbd class="ps-key ps-${key}" aria-label="${face[1]}键"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${face[2]}"/></svg></kbd>`;
+    }
+    const names = isPS ? {prev:"L2",next:"R2",sheet:"OPTIONS"} : {prev:"LT",next:"RT",sheet:"菜单"};
+    return `<kbd>${face ? face[0] : names[key]}</kbd>`;
+  }
+  function guide() {
+    return `<dt><kbd>↑ ↓</kbd></dt><dd>左摇杆或十字键移动光标</dd>
+      <dt>${keycap("confirm")}</dt><dd>选中选项，多选时再次按下可取消</dd>
+      <dt>${keycap("submit")}</dt><dd>提交多选答案</dd>
+      <dt>${keycap("prev")} ${keycap("next")}</dt><dd>上一题 / 下一题</dd>
+      <dt>${keycap("back")} ${keycap("star")}</dt><dd>返回 / 收藏</dd>
+      <dt>${keycap("sheet")}</dt><dd>打开答题卡${isPS && touchIndex() >= 0 ? "，也可按下触摸板" : ""}</dd>`;
+  }
+  function touchIndex() {
+    if (!isPS || !pad) return -1;
+    if (raw === "hid" && pad.buttons.length === 14) return 13;
+    return !raw && pad.buttons.length > 17 ? 17 : -1;
+  }
   function actuator() {
     return pad?.vibrationActuator || pad?.hapticActuators?.[0];
   }
@@ -20,15 +73,13 @@
   }
   function settings() {
     modal("手柄设置", `
+      <div class="pad-layout" role="group" aria-label="手柄布局">
+        <button data-pad="layout" data-layout="auto">自动</button>
+        <button data-pad="layout" data-layout="ps">PlayStation</button>
+        <button data-pad="layout" data-layout="xbox">Xbox</button>
+      </div>
       <p id="pad-status" role="status"></p>
-      <dl class="pad-guide">
-        <dt><kbd>↑ ↓</kbd></dt><dd>左摇杆或十字键移动光标</dd>
-        <dt><kbd>A</kbd></dt><dd>选中选项，多选时再次按下可取消</dd>
-        <dt><kbd>X</kbd></dt><dd>提交多选，也可选中确认按钮后按 A</dd>
-        <dt><kbd>LT</kbd> <kbd>RT</kbd></dt><dd>上一题 / 下一题</dd>
-        <dt><kbd>B</kbd> <kbd>Y</kbd></dt><dd>返回 / 收藏</dd>
-        <dt><kbd>菜单</kbd></dt><dd>打开答题卡</dd>
-      </dl>
+      <dl class="pad-guide">${guide()}</dl>
       <button class="pad-switch" data-pad="toggle" role="switch"><span>答题震动</span><strong></strong></button>
       <button class="pad-switch" data-pad="onlyRight" role="switch"><span>仅答对时震动</span><strong></strong></button>
       <div class="pad-tools">
@@ -40,12 +91,16 @@
   function updateSettings() {
     const status = $("#pad-status");
     if (!status) return;
+    dialog.querySelector(".pad-guide").innerHTML = guide();
+    for (const b of dialog.querySelectorAll("[data-layout]")) {
+      b.setAttribute("aria-pressed",String(b.dataset.layout === layout));
+    }
     const motor = actuator();
     const canRumble = !!(motor?.playEffect || motor?.pulse);
     status.textContent = blocked || !navigator.getGamepads
       ? "当前浏览器无法读取手柄，请检查浏览器权限或换用支持手柄的浏览器。"
-      : !pad ? "连接手柄后，在当前页面按任意键唤醒。按键说明按 Xbox 标准布局标注。"
-      : "手柄已连接" + (pad.mapping === "standard" ? "" : " · 非标准布局，按键可能不同") +
+      : !pad ? "连接手柄后，在本页按任意键唤醒。若键位提示不符，可手动选择布局。"
+      : (isPS ? model || "PlayStation" : "Xbox 布局") + " · 已连接" + (raw ? " · 兼容模式" : "") +
         (canRumble ? " · 可测试震动" : navigator.vibrate ? " · 将尝试用手机震动" : " · 当前设备未提供震动接口");
     const toggle = dialog.querySelector(".pad-switch");
     toggle.setAttribute("aria-checked",String(enabled));
@@ -105,8 +160,20 @@
     }
   }
   dialog.addEventListener("click", event => {
-    const action = event.target.closest("[data-pad]")?.dataset.pad;
+    const button = event.target.closest("[data-pad]");
+    const action = button?.dataset.pad;
     if (!action) return;
+    if (action === "layout") {
+      layout = button.dataset.layout;
+      try { localStorage.setItem(layoutKey,layout); } catch { /* Session only */ }
+      configure();
+      updateSettings();
+      if (pad) {
+        renderTips();
+        mark(button);
+      }
+      return;
+    }
     if (action === "toggle") {
       enabled = !enabled;
       if (!enabled) stopEffects();
@@ -134,12 +201,15 @@
     cursor.classList.add("pad-cursor");
     if (scroll) cursor.scrollIntoView({block:"nearest",inline:"nearest"});
   }
+  function renderTips() {
+    const submit = main.querySelector(".commit") ? keycap("submit") + " 提交　" : "";
+    tips.innerHTML = session
+      ? `<kbd>↑↓</kbd> 选择　${keycap("confirm")} 选中　${submit}${keycap("prev")} / ${keycap("next")} 翻题`
+      : `<kbd>↑↓</kbd> 选择　${keycap("confirm")} 确认　${keycap("back")} 设置`;
+  }
   function render(reset) {
     if (!pad) return;
-    const multiSubmit = !!main.querySelector(".commit");
-    tips.innerHTML = session
-      ? `<kbd>↑↓</kbd> 选择　<kbd>A</kbd> 选中　${multiSubmit ? "<kbd>X</kbd> 提交　" : ""}<kbd>LT</kbd> / <kbd>RT</kbd> 翻题`
-      : "<kbd>↑↓</kbd> 选择　<kbd>A</kbd> 确认　<kbd>B</kbd> 返回";
+    renderTips();
     const list = targets();
     let target;
     if (dialog.open) {
@@ -184,14 +254,35 @@
       if (button === 9) main.querySelector('[data-action="sheet"]')?.click();
     }
   }
+  // Map the native face-button order to the same actions as a standard pad.
+  const faceOrder = {hid:[1,2,0,3],linux:[0,1,3,2]};
   function sample(p) {
-    const held = i => {
+    const held = (i, action = i) => {
       const b = p.buttons[i];
-      return !!b && (b.pressed || b.value >= (previous?.[i] ? 0.25 : 0.55));
+      return !!b && (b.pressed || b.value >= (previous?.[action] ? 0.25 : 0.55));
     };
-    const keys = [0,1,2,3,6,7,9,12,13,14,15];
     const data = {};
-    for (const i of keys) data[i] = held(i);
+    for (let i=0; i<4; i++) data[i] = held(raw ? faceOrder[raw][i] : i,i);
+    const touch = touchIndex();
+    data[9] = held(9) || (touch >= 0 && held(touch,9));
+    for (const i of [6,7]) {
+      const axis = raw === "linux" ? (i === 6 ? 2 : 5) : i - 3;
+      const value = raw && p.axes.length >= 6 ? p.axes[axis] : -1;
+      data[i] = held(i) || value > (previous?.[i] ? 0.12 : 0.45);
+    }
+    if (!raw) {
+      for (const i of [12,13,14,15]) data[i] = held(i);
+    } else if (p.axes.length >= 10) {
+      // A single hat axis runs clockwise from north. Neutral can be 0 or >1.
+      const hat = p.axes[9];
+      const step = Math.round((hat + 1) * 3.5);
+      const valid = hat !== 0 && Math.abs(hat) <= 1;
+      data[12] = valid && [7,0,1].includes(step);
+      data[13] = valid && [3,4,5].includes(step);
+    } else if (p.axes.length >= 8) {
+      data[12] = p.axes[7] < -0.5;
+      data[13] = p.axes[7] > 0.5;
+    }
     const y = p.axes[1] || 0;
     const up = data[12] || data[14] || y <= (direction === -1 ? -0.34 : -0.6);
     const down = data[13] || data[15] || y >= (direction === 1 ? 0.34 : 0.6);
@@ -222,11 +313,15 @@
     }
   }
   function connect(next) {
-    if (pad?.index === next?.index && pad?.id === next?.id) { pad = next; return; }
+    if ((!pad && !next) || (next && next.index === connectedIndex && next.id === connectedId)) {
+      pad = next;
+      return;
+    }
+    connectedIndex = next?.index ?? null;
+    connectedId = next?.id ?? null;
     if (pad) stopEffects();
     pad = next;
-    previous = null;
-    direction = 0;
+    configure();
     padIcon.classList.toggle("connected",!!pad);
     tips.hidden = !pad;
     if (pad) render(true);
@@ -258,6 +353,7 @@
     clearTimeout(idle);
     if (navigator.getGamepads && !frame && !document.hidden) frame = requestAnimationFrame(poll);
   }
+  configure();
   window.quizPad = {render, feedback, settings};
   window.addEventListener("gamepadconnected",wake);
   window.addEventListener("gamepaddisconnected",wake);
