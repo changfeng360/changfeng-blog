@@ -14,14 +14,22 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="stylesheet" href="style.css">
   <script src="app.js" defer></script>
+  <script src="gamepad.js" defer></script>
 </head>
 <body>
   <div class="shell">
     <header>
       <div id="brand"><h1>随身刷题</h1></div>
+      <button id="pad" class="round" aria-label="手柄设置" title="手柄设置" data-action="controller">
+        <svg aria-hidden="true" width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M8 6h8q4 0 5 5l1 6q0 4-3.5 1.8L15 15H9l-3.5 3.8Q2 21 2 17l1-6q1-5 5-5Z"/>
+          <path d="M6 10.7h4m-2-2v4m7.5-1h.1m2.1-2.2h.1"/>
+        </svg>
+      </button>
       <button id="help" class="round" aria-label="使用说明" data-action="help"></button>
       <button id="theme" class="round" data-action="theme"></button>
     </header>
+    <div id="pad-tips" hidden></div>
     <main id="main" tabindex="-1">正在加载题库…</main>
     <p id="storage" role="alert" hidden>本机存储不可用，关闭页面后进度可能丢失。</p>
     <footer><button data-action="help" id="offline">正在检查离线状态…</button></footer>

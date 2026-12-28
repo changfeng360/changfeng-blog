@@ -96,6 +96,7 @@ function modal(title, html) {
     <button data-action="close" class="round" aria-label="关闭">${icon("close")}</button></div>${html}`;
   dialog.showModal();
   dialog.scrollTop = 0;
+  window.quizPad?.render(true);
 }
 function wrongIds() {
   return ids.filter(i => state.history[i] === false);
@@ -153,6 +154,7 @@ function home() {
       ${menu("wrong",wrong+" 题") + menu("star",state.stars.length+" 题")}
     </section>`;
   topOfPage();
+  window.quizPad?.render(true);
 }
 function shuffle(list) {
   const copy = list.slice();
@@ -255,6 +257,12 @@ function showQuestion(scroll = true) {
       <button data-action="${last ? "finish" : "next"}" class="primary">${last ? end : "下一题"} ${icon("next",17)}</button>
     </div>`;
   if (scroll) topOfPage();
+  window.quizPad?.render(scroll);
+}
+function gradePractice(id) {
+  const correct = equal(session.picks[id],bank[id].answer);
+  state.history[id] = correct;
+  window.quizPad?.feedback(correct);
 }
 function choose(k) {
   const {mode, order, pos, picks, finished} = session;
@@ -268,7 +276,7 @@ function choose(k) {
     else delete choices[id];
   } else {
     picks[id] = k;
-    if (mode !== "exam") state.history[id] = k === bank[id].answer;
+    if (mode !== "exam") gradePractice(id);
   }
   save();
   showQuestion(false);
@@ -279,7 +287,7 @@ function commit() {
   if (finished || mode === "exam" || mode === "read" || picks[id] !== undefined || !drafts?.[id]?.length) return;
   picks[id] = drafts[id];
   delete drafts[id];
-  state.history[id] = equal(picks[id],bank[id].answer);
+  gradePractice(id);
   save();
   showQuestion(false);
 }
@@ -362,6 +370,7 @@ const actions = {
     if (location.hash) history.replaceState(null,"",location.pathname);
     selectSubject(button.dataset.id);
   },
+  controller: () => window.quizPad?.settings(),
   home, help, sheet, commit, prev: () => jump(session.pos-1), next: () => jump(session.pos+1),
   start: button => start(button.dataset.mode),
   pick: button => choose(Number(button.dataset.index)),
@@ -392,7 +401,7 @@ const actions = {
 };
 document.addEventListener("click", e => {
   const button = e.target.closest("button[data-action]");
-  if (!button) return;
+  if (!button || button.disabled) return;
   if (dialog.open) dialog.close();
   actions[button.dataset.action]?.(button);
 });

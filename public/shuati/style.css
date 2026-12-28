@@ -207,3 +207,30 @@ dialog h3 {font-size:16px}
   .symbol {width:32px;height:34px}
   .tile {font-size:14px}
 }
+
+/* Controller cursor stays distinct from answer selection and grading. */
+#pad {position:relative}
+#pad.connected {color:var(--accent)}
+#pad.connected::after {content:"";position:absolute;top:0;right:0;width:9px;height:9px;border-radius:50%;background:#1cba79;border:2px solid var(--solid)}
+#pad-tips {margin:-5px 2px 14px;color:var(--sub);font-size:14px;line-height:1.8}
+#pad-tips kbd, .pad-guide kbd {font:600 13px/1.6 system-ui;color:var(--accent);display:inline-block;padding:0 6px;border-radius:7px;background:var(--soft);vertical-align:1px}
+.pad-cursor, .cell.pad-cursor[aria-current] {outline:3px solid var(--accent);outline-offset:3px;scroll-margin:80px 0 112px}
+.option.pad-cursor:not(.picked) {background:var(--soft);border-color:var(--accent)}
+.pad-guide {display:grid;grid-template-columns:auto 1fr;align-items:center;gap:10px 15px;margin:16px 0 20px}
+.pad-guide dt {text-align:center}
+.pad-guide dd {margin:0;font-size:15px}
+.pad-tools {display:flex;gap:12px;margin-top:14px}
+.pad-tools button, .pad-switch {border-radius:14px;font-size:15px;font-weight:550;background:var(--soft);color:var(--accent);padding:8px 12px}
+.pad-tools button {flex:1}
+.pad-switch {width:100%;justify-content:space-between}
+.pad-tools button:disabled {opacity:.5}
+#pad-status, #pad-report {font-size:14px;line-height:1.6}
+#pad-report {margin:12px 0 0}
+#pad-status {overflow-wrap:anywhere}
+@media(max-width:420px) {
+  header {gap:6px}
+  header .round {height:40px;width:40px;flex:none}
+  #brand button {gap:3px;font-size:14px;line-height:1.35}
+  #brand button svg {width:16px}
+  .pad-guide {gap:10px}
+}
