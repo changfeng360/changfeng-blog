@@ -27,7 +27,7 @@
       <div class="pad-tools">
         <button data-pad="right">测试答对</button><button data-pad="wrong">测试答错</button>
       </div>
-      <p id="pad-report" role="status">答对轻震一次，答错重震两次。模拟考试交卷前不提示对错。</p>`);
+      <p id="pad-report" role="status">答对短震一次，答错强震两次。模拟考试交卷前不提示对错。</p>`);
     updateSettings();
   }
   function updateSettings() {
@@ -59,8 +59,8 @@
     const report = message => {
       if (test && token === generation && $("#pad-report")) $("#pad-report").textContent = message;
     };
-    const duration = correct ? 90 : 165;
-    const strong = correct ? 0.22 : 0.9, weak = correct ? 0.56 : 0.68;
+    const duration = correct ? 150 : 240;
+    const strong = correct ? 0.65 : 1, weak = correct ? 0.85 : 1;
     async function pulse() {
       if (motor?.playEffect) {
         const result = await motor.playEffect("dual-rumble", {
@@ -68,7 +68,7 @@
         });
         if (result === "preempted" || result === false) throw Error("Interrupted");
       } else if (motor?.pulse) {
-        if (await motor.pulse(correct ? 0.5 : 0.95, duration) === false) throw Error("Unavailable");
+        if (await motor.pulse(correct ? 0.8 : 1, duration) === false) throw Error("Unavailable");
       } else throw Error("No gamepad motor");
     }
     try {
@@ -76,14 +76,14 @@
       await pulse();
       if (!correct && token === generation) {
         // Some implementations resolve immediately, others when the motor stops.
-        await new Promise(resolve => setTimeout(resolve,Math.max(0, duration+95-(performance.now()-start))));
+        await new Promise(resolve => setTimeout(resolve,Math.max(0, duration+110-(performance.now()-start))));
         if (token !== generation) return;
         await pulse();
       }
-      report(correct ? "已发送一次轻震。" : "已发送两次重震。");
+      report(correct ? "已发送一次短震。" : "已发送两次强震。");
     } catch {
       if (token !== generation) return;
-      try { phone = !!navigator.vibrate?.(correct ? 75 : [150,95,150]); } catch { phone = false; }
+      try { phone = !!navigator.vibrate?.(correct ? duration : [duration,110,duration]); } catch { phone = false; }
       report(phone ? "手柄震动不可用，已请求手机震动。" : "未能触发震动。请检查手柄、连接方式和浏览器支持。");
     }
   }
