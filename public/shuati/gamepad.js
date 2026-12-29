@@ -173,7 +173,7 @@
       .filter(m => m && (m.playEffect || m.pulse));
   }
   function patternText() {
-    return onlyRight ? "答对强震两次，答错不震动。" : "答对强震两次，答错轻震一次。";
+    return onlyRight ? "答对长震一次，答错不震动。" : "答对长震一次，答错短震两次，均为强震。";
   }
   function settings() {
     modal("手柄设置", `
@@ -248,22 +248,24 @@
     const report = message => {
       if (test && token === generation && $("#pad-report")) $("#pad-report").textContent = message;
     };
-    const duration = correct ? 240 : 85;
-    const strong = correct ? 1 : 0.18, weak = correct ? 1 : 0.35;
+    // Leave a small timing margin below the two short pulses, excluding the pause.
+    const shortMs = 150, gapMs = 120;
+    const duration = correct ? 280 : shortMs;
+    let secondPulse = false;
     async function pulse() {
-      if (link) return directPulse(link,strong,weak,duration);
+      if (link) return directPulse(link,1,1,duration);
       for (const motor of motors()) {
         if (motor.playEffect) {
           try {
             const result = await motor.playEffect("dual-rumble", {
-              startDelay: 0, duration, weakMagnitude: weak, strongMagnitude: strong
+              startDelay: 0, duration, weakMagnitude: 1, strongMagnitude: 1
             });
             if (result === undefined || result === true || result === "complete") return;
           } catch { /* Try a legacy pulse interface next. */ }
         }
         if (token !== generation) return;
         if (motor.pulse) {
-          try { if (await motor.pulse(correct ? 1 : 0.3, duration) !== false) return; }
+          try { if (await motor.pulse(1, duration) !== false) return; }
           catch { /* Try another actuator. */ }
         }
         if (token !== generation) return;
@@ -273,13 +275,14 @@
     try {
       const start = performance.now();
       await pulse();
-      if (correct && token === generation) {
+      if (!correct && token === generation) {
         // Some implementations resolve immediately, others when the motor stops.
-        await new Promise(resolve => setTimeout(resolve,Math.max(0, duration+110-(performance.now()-start))));
+        await new Promise(resolve => setTimeout(resolve,Math.max(0, duration+gapMs-(performance.now()-start))));
         if (token !== generation) return;
+        secondPulse = true;
         await pulse();
       }
-      report((link ? "DualSense 直连" : "浏览器") + (correct ? "已发送两次强震指令。" : "已发送一次轻震指令。") +
+      report((link ? "DualSense 直连" : "浏览器") + (correct ? `已发送一次强震指令（${duration} 毫秒）。` : `已发送两次强震指令（每次 ${duration} 毫秒）。`) +
         (!link && isPS && canChoose ? "没震感可试上方的直连。" : ""));
     } catch {
       if (token !== generation) return;
@@ -290,7 +293,7 @@
         if (!test && !dialog.open) toast("DualSense 震动中断，请重新连接");
         return;
       }
-      try { phone = !!navigator.vibrate?.(correct ? [duration,110,duration] : duration); } catch { phone = false; }
+      try { phone = !!navigator.vibrate?.(correct || secondPulse ? duration : [duration,gapMs,duration]); } catch { phone = false; }
       report(phone ? "手柄震动不可用，已请求手机震动。" : "未能触发震动。请检查手柄、连接方式和浏览器支持。");
     }
   }
