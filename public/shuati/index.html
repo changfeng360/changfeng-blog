@@ -12,9 +12,11 @@
   <link rel="apple-touch-icon" href="icon-180.png">
   <link rel="icon" href="icon-192.png">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="style.css?v=8">
-  <script src="app.js?v=8" defer></script>
-  <script src="gamepad.js?v=8" defer></script>
+  <link rel="stylesheet" href="style.css?v=9">
+  <link rel="stylesheet" href="achievements.css?v=9">
+  <script src="achievements.js?v=9" defer></script>
+  <script src="app.js?v=9" defer></script>
+  <script src="gamepad.js?v=9" defer></script>
 </head>
 <body>
   <div class="shell">
@@ -36,5 +38,6 @@
   </div>
   <dialog aria-labelledby="dialog-title"></dialog>
   <div id="toast" role="status"></div>
+  <aside id="award-pop" popover="manual" role="status" aria-live="polite" hidden></aside>
 </body>
 </html>

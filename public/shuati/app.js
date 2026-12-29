@@ -139,6 +139,7 @@ function home() {
         <span class="sub">正确率 <b>${rate}</b></span>
       </div>
     </section>
+    ${window.awards?.entry()||""}
     <div class="section-title"><h2>练习模式</h2><span>01 // PRACTICE</span></div>
     <section class="tiles ${mao ? "expanded" : ""}">
       ${menu("all","按原题顺序") + menu("random","打乱题序")}
@@ -261,8 +262,10 @@ function showQuestion(scroll = true) {
 }
 function gradePractice(id) {
   const correct = equal(session.picks[id],bank[id].answer);
+  const cleared = correct && state.history[id] === false;
   state.history[id] = correct;
   window.quizPad?.feedback(correct);
+  window.awards?.settle([id],cleared);
 }
 function choose(k) {
   const {mode, order, pos, picks, finished} = session;
@@ -277,6 +280,11 @@ function choose(k) {
   } else {
     picks[id] = k;
     if (mode !== "exam") gradePractice(id);
+  }
+  if (mode === "exam" && window.awards) {
+    session.meta ??= {};
+    if (picks[id] === undefined) delete session.meta[id];
+    else session.meta[id] = window.awards.input();
   }
   save();
   showQuestion(false);
@@ -337,6 +345,7 @@ function finish(confirmed = false) {
     toast("已跳到第一道未答题");
     return jump(order.indexOf(left[0]));
   }
+  const hadWrong = exam && !finished && wrongIds().length > 0;
   let score = 0, right = 0;
   for (const i of order) {
     const ok = equal(picks[i],bank[i].answer);
@@ -347,6 +356,12 @@ function finish(confirmed = false) {
     }
   }
   session.finished = true;
+  if (exam && !finished) {
+    const answered = order.filter(i => picks[i] !== undefined);
+    answered.sort((a,b) => (session.meta?.[a]?.at || 0) - (session.meta?.[b]?.at || 0));
+    window.awards?.settle(answered,hadWrong,score);
+    delete session.meta;
+  }
   save();
   modal(exam ? "考试成绩" : "练习完成", `<h1>${exam ? score + " 分" : Math.round(right/order.length*100) + "%"}</h1>
     <p>答对 ${right} 题，答错 ${order.length-right-left.length} 题，未答 ${left.length} 题。</p>
@@ -370,6 +385,7 @@ const actions = {
     if (location.hash) history.replaceState(null,"",location.pathname);
     selectSubject(button.dataset.id);
   },
+  awards: () => window.awards?.open(),
   controller: () => window.quizPad?.settings(),
   home, help, sheet, commit, prev: () => jump(session.pos-1), next: () => jump(session.pos+1),
   start: button => start(button.dataset.mode),
@@ -426,6 +442,7 @@ async function init() {
       const data = await response.json();
       courses[id] = id === "mayuan" ? {questions:data, chapters:[]} : data;
     }));
+    window.awards?.init();
     let preferred;
     try { preferred = localStorage.getItem(subjectKey); } catch { $("#storage").hidden=false; }
     selectSubject(location.hash === "#mayuan" ? "mayuan" : preferred);

@@ -238,8 +238,13 @@
       else for (const motor of motors()) motor.reset?.()?.catch?.(() => {});
     } catch { /* Some drivers don't support reset. */ }
   }
-  async function feedback(correct, test = false) {
+  let busyUntil = 0, muteReward = false;
+  async function feedback(correct, test = false, celebration = false) {
     if ((!pad && !direct) || !enabled || document.hidden || !document.hasFocus()) return;
+    if (!celebration) {
+      muteReward = !correct && onlyRight;
+      busyUntil = performance.now()+500;
+    }
     if (!correct && onlyRight) {
       stopEffects();
       return;
@@ -250,22 +255,23 @@
     };
     // Leave a small timing margin below the two short pulses, excluding the pause.
     const shortMs = 150, gapMs = 120;
-    const duration = correct ? 280 : shortMs;
+    const duration = celebration ? 105 : correct ? 280 : shortMs;
+    const strong = celebration ? 0.38 : 1, weak = celebration ? 0.82 : 1;
     let secondPulse = false;
     async function pulse() {
-      if (link) return directPulse(link,1,1,duration);
+      if (link) return directPulse(link,strong,weak,duration);
       for (const motor of motors()) {
         if (motor.playEffect) {
           try {
             const result = await motor.playEffect("dual-rumble", {
-              startDelay: 0, duration, weakMagnitude: 1, strongMagnitude: 1
+              startDelay: 0, duration, weakMagnitude: weak, strongMagnitude: strong
             });
             if (result === undefined || result === true || result === "complete") return;
           } catch { /* Try a legacy pulse interface next. */ }
         }
         if (token !== generation) return;
         if (motor.pulse) {
-          try { if (await motor.pulse(1, duration) !== false) return; }
+          try { if (await motor.pulse(weak, duration) !== false) return; }
           catch { /* Try another actuator. */ }
         }
         if (token !== generation) return;
@@ -293,6 +299,7 @@
         if (!test && !dialog.open) toast("DualSense 震动中断，请重新连接");
         return;
       }
+      if (celebration) return;
       try { phone = !!navigator.vibrate?.(correct || secondPulse ? duration : [duration,gapMs,duration]); } catch { phone = false; }
       report(phone ? "手柄震动不可用，已请求手机震动。" : "未能触发震动。请检查手柄、连接方式和浏览器支持。");
     }
@@ -332,7 +339,7 @@
   });
 
   function targets() {
-    if (dialog.open) return Array.from(dialog.querySelectorAll("button:enabled"));
+    if (dialog.open) return Array.from(dialog.querySelectorAll("button:enabled, .award-rules summary, .award-row"));
     if (session) return Array.from(main.querySelectorAll(".option:enabled, .commit:enabled"));
     return Array.from(main.querySelectorAll("button:enabled"));
   }
@@ -377,7 +384,14 @@
     const next = i < 0 ? 0 : (i + delta + list.length) % list.length;
     mark(list[next],true);
   }
+  // Mark only actions triggered by a real controller press, never taps while paired.
+  let inputDevice = "";
   function press(button) {
+    inputDevice = model || direct ? "ps" : /xbox|xinput|045e/i.test(pad?.id||"") ? "xb" :
+      layout==="ps" ? "ps" : layout==="xbox" ? "xb" : "";
+    try { dispatch(button); } finally { inputDevice = ""; }
+  }
+  function dispatch(button) {
     if (dialog.open) {
       if (button === 1) dialog.close();
       else if (button === 0) cursor?.click();
@@ -496,7 +510,11 @@
     if (navigator.getGamepads && !frame && !document.hidden) frame = requestAnimationFrame(poll);
   }
   configure();
-  window.quizPad = {render, feedback, settings};
+  function celebrate() {
+    if (performance.now() < busyUntil || (muteReward && onlyRight && performance.now()<busyUntil+500)) return;
+    return feedback(true,false,true);
+  }
+  window.quizPad = {render, feedback, settings, input:()=>inputDevice, muteAchievement:()=>muteReward && onlyRight && performance.now()<busyUntil, celebrate, focus:mark};
   window.addEventListener("gamepadconnected",wake);
   window.addEventListener("gamepaddisconnected",wake);
   window.addEventListener("blur",pause);
