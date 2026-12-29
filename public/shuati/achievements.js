@@ -230,48 +230,76 @@ window.awards = (() => {
     sound.start();
   }
 
+  // See the Unlocked! attribution in achievements.css. One cue per simultaneous
+  // group, independent lifetimes for new unlocks, at most three visible cards.
   const pop=document.querySelector("#award-pop");
   const queue=[];
+  const limit=3, travel=300, hold=5000;
+  let scheduled=false;
   if(!pop.showPopover) {
     document.querySelector("dialog").addEventListener("close",()=>document.body.appendChild(pop));
   }
-  let active=false;
+
+  // Original quiz icons on a 16-unit grid. No external game textures or fonts.
+  function toastIcon(a) {
+    const paper='<path fill="#142437" d="M2 1h10v1h1v1h1v12H2z"/><path fill="#87a8c6" d="M3 2h8v3h2v9H3z"/><path fill="#ecf6ff" d="M3 2h7v4h3v6H3z"/><path fill="#b2cde1" d="M4 3h5v1H4zm0 2h3v1H4z"/>';
+    const art={
+      check:paper+'<path fill="#073e39" d="M3 9h3v1h2V8h2V6h2V4h3v4h-2v2h-2v2H9v2H6v-1H5v-1H3z"/><path fill="#2de393" d="M3 8h2v1h1v1h2V8h2V6h2V4h3v2h-2v2h-2v2H9v2H6v-1H5v-1H3z"/><path fill="#adffdb" d="M12 4h2v1h-2zm-2 2h2v1h-2z"/>',
+      close:paper+'<path fill="#61162b" d="M4 6h3v2h3V6h3v3h-2v2h2v3h-3v-2H7v2H4v-3h2V9H4z"/><path fill="#ff475c" d="M4 5h2v1h1v1h2V6h1V5h2v3h-2v2h2v3h-2v-1H9v-1H7v1H6v1H4v-3h2V8H4z"/>',
+      crown:'<path fill="#692f16" d="M0 4h3v2h2v1h1V5h1V3h2v2h1v2h1V6h2V4h3v4h-1v4h-1v3H2v-3H1V8H0z"/><path fill="#e78816" d="M1 5h1v2h3v1h1V6h1V4h2v2h1v2h1V7h3V5h1v3h-1v3H2V8H1zm2 7h10v2H3z"/><path fill="#ffcc34" d="M1 5h1v2h2v1h2V6h1V4h2v2h1v2h2V7h2v2h-1v1H3V9H2V7H1zM3 12h9v1H3z"/><path fill="#fff4ab" d="M7 2h2v2H7zM0 3h2v2H0zm14 0h2v2h-2zM3 8h2v2H3zm1 4h2v1H4z"/><path fill="#c22735" d="M7 8h2v3H7z"/><path fill="#ff7e87" d="M7 8h1v1H7z"/>',
+      bolt:'<path fill="#ad4c11" d="M7 1h6v2h-2v3h3v2h-2v2h-2v2H8v2H6v2H4v-5H2V8h2V6h1V4h2z"/><path fill="#ffbc21" d="M8 1h5v1h-2v2H9v2h5v1h-2v2h-2v2H8v2H6v2H5v-3h1V9H2V8h2V6h1V4h2V2h1z"/><path fill="#fff294" d="M8 1h3v1H9v2H7v2H6v2H4V6h1V4h2V2h1zM8 6h4v1H8z"/>',
+      wrong:'<path fill="#541a39" d="M2 1h11v1h1v13H2z"/><path fill="#de4552" d="M2 1h11v11H2z"/><path fill="#ff8891" d="M3 1h2v11H3zM5 1h8v1H5z"/><path fill="#f7dee0" d="M4 12h9v2H4zM8 3h2v5H8zm0 6h2v2H8z"/>'
+    };
+    const color=a.type==="wrong"?"#ff7772":a.tier>=2?"#ffda6d":"#73e2ff";
+    const drawing=art[a.glyph] || `<path transform="translate(1 1) scale(.58)" d="${symbols[a.glyph]||paths[a.glyph]}" stroke="${color}" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round" fill="none"/>`;
+    return `<span class="unlock-icon" aria-hidden="true"><svg viewBox="0 0 16 16" width="36" height="36" shape-rendering="${art[a.glyph]?"crispEdges":"geometricPrecision"}">${drawing}</svg></span>`;
+  }
   function enqueue(item,preview=false) {
     const muted=!preview && window.quizPad?.muteAchievement?.();
     queue.push({item,preview,muted});
-    if(!active) {
-      active=true;
-      setTimeout(drain,preview?0:550);
-    }
+    schedule(preview?0:550);
+  }
+  function schedule(delay) {
+    if(scheduled || document.hidden || !queue.length || pop.childElementCount>=limit) return;
+    scheduled=true;
+    setTimeout(drain,delay);
   }
   function drain() {
-    if(document.hidden || !queue.length) { active=false; return; }
-    const box=pop;
-    if(!box.showPopover && dialog.open) dialog.appendChild(box);
-    else if(!box.showPopover && box.parentNode!==document.body) document.body.appendChild(box);
-    active=true;
-    const {item:a,preview,muted}=queue.shift();
+    scheduled=false;
+    if(document.hidden || !queue.length) return;
     const {sound,popup,buzz}=data.options;
+    const batch=queue.splice(0,limit-pop.childElementCount);
+    if(!batch.length) return;
     if(sound) ping().catch(()=>{});
-    if(buzz && !muted) window.quizPad?.celebrate?.();
-    if(popup) {
-      box.innerHTML=`${badge(a)}<span><small>${preview?"成就预览":"成就已解锁"} · ${tiers[a.tier]}</small>
-        <b>${a.name}</b><span>${a.desc}</span></span>`;
-      box.hidden=false;
-      if(box.showPopover && !box.matches(":popover-open")) box.showPopover();
-      box.classList.add("show-award");
+    if(buzz && batch.some(e=>!e.muted)) window.quizPad?.celebrate?.();
+    if(!popup) { schedule(800); return; }
+    if(!pop.showPopover) {
+      const host=dialog.open?dialog:document.body;
+      if(pop.parentNode!==host) host.appendChild(pop);
     }
-    setTimeout(()=>{
-      if(box.hidePopover && box.matches(":popover-open")) box.hidePopover();
-      box.hidden=true;
-      box.classList.remove("show-award");
-      active=false;
-      if(queue.length) {active=true;setTimeout(drain,180);}
-    },popup?4000:800);
+    pop.hidden=false;
+    if(pop.showPopover && !pop.matches(":popover-open")) pop.showPopover();
+    for(const {item:a,preview} of batch) {
+      const slot=document.createElement("div");
+      slot.className="unlock-slot";
+      slot.setAttribute("aria-label",preview?"成就预览":"成就已解锁");
+      slot.innerHTML=`<div class="unlock-card${a.tier>=1?" rare":""}">
+        <span class="unlock-frame">${toastIcon(a)}</span>
+        <span class="unlock-text"><b>${a.name}</b><span>${a.desc}</span></span>
+      </div>`;
+      pop.appendChild(slot);
+      setTimeout(()=>slot.classList.add("depart"),hold+travel);
+      setTimeout(()=>{
+        slot.remove();
+        if(!pop.childElementCount) {
+          if(pop.hidePopover && pop.matches(":popover-open")) pop.hidePopover();
+          pop.hidden=true;
+        }
+        schedule(0);
+      },hold+travel*2);
+    }
   }
-  document.addEventListener("visibilitychange",()=>{
-    if(!document.hidden && queue.length && !active) drain();
-  });
+  document.addEventListener("visibilitychange",()=>schedule(0));
   function dateText(ms) {
     return ms ? new Date(ms).toLocaleString("zh-CN",{year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hour12:false}) : "历史补发";
   }
@@ -355,7 +383,10 @@ window.awards = (() => {
       if(pref==="sound") warm();
     } else if(demo!==undefined) {
       if(!Object.values(data.options).some(Boolean)) b.textContent="已关闭";
-      else if(!active) enqueue(lookup.get("right100"),true);
+      else if(!scheduled && !pop.childElementCount && !queue.length) {
+        enqueue(lookup.get("right10"),true);
+        enqueue(lookup.get("right100"),true);
+      }
       else b.textContent="播放中…";
       setTimeout(()=>{b.innerHTML="预览"+icon("next",13);},1000);
     }

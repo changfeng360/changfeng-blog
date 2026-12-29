@@ -63,24 +63,7 @@
   box-shadow:inset 0 0 0 1px #ffffff3a,0 3px 8px #18223617;overflow:hidden}
 .medal svg {width:92%;height:92%;filter:drop-shadow(0 2px 2px #10132260)}
 .medal.sealed {filter:grayscale(1);opacity:.62}
-#award-pop {
-  position:fixed;inset:auto max(18px,env(safe-area-inset-right)) max(22px,env(safe-area-inset-bottom)) auto;
-  z-index:1000;padding:13px 16px 13px 13px;width:min(348px,94vw);margin:0;
-  border-radius:9px;border:1px solid #98c4e837;box-shadow:0 12px 36px #0004;
-  background:linear-gradient(115deg,#24394d,#171e29 80%);color:#f6faff;pointer-events:none;overflow:hidden;
-  --from:translateY(135%);font-size:13px;line-height:1.38;
-}
-#award-pop::backdrop {pointer-events:none;background:none}
-#award-pop.show-award {display:flex;align-items:center;gap:13px;animation:award-slide 4s both}
-#award-pop .medal {width:60px;height:60px;border-radius:6px}
-#award-pop small {display:block;color:#83d2ff;font-size:12px;letter-spacing:.06em}
-#award-pop b {font-size:16px;font-weight:650;display:block;margin:2px 0 3px}
-#award-pop span span {color:#c1cedd}
-#award-pop:after {content:"";height:2px;position:absolute;inset:auto 0 0;background:#75caff;transform-origin:left;animation:award-time 4s linear both}
-@keyframes award-slide {0%,100% {opacity:0;transform:var(--from)} 8%,92% {opacity:1;transform:none}}
-@keyframes award-time {to {transform:scaleX(0)}}
 @media(max-width:700px) {
-  #award-pop {inset:max(12px,env(safe-area-inset-top)) 0 auto;margin-inline:auto;--from:translateY(-140%)}
   .award-entry {padding:8px 14px 8px 11px;gap:9px}
   .award-entry .award-cup {width:48px;height:48px}
   .award-entry b {font-size:15px}
@@ -99,10 +82,91 @@
   .award-stats {gap:10px}
   .award-tabs button {font-size:13px}
 }
-@media(prefers-reduced-motion:reduce) {
-  #award-pop.show-award,#award-pop:after {animation:none}
+/*!
+ * Notification geometry and animation adapted for the web from Unlocked!
+ * https://github.com/notsaggs/Unlocked-Steam-Achievement/tree/f5e55ab61857e410c05095a108bdcf46e1daac21
+ *
+ * MIT License
+ * 
+ * Copyright (c) 2026 Notsag
+ * 
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ * 
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ * 
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+ * SOFTWARE.
+ * 
+ * Unlocked! is not affiliated with, endorsed by, or sponsored by Valve Corporation
+ * or Mojang Studios. Steam is a trademark of Valve Corporation. The mod does not
+ * contain any Steam files: it only plays sounds that already exist in the user's
+ * own Steam installation.
+ */
+#award-pop {
+  position:fixed;inset:auto env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) auto;
+  margin:0;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;
+  width:min(283px,100vw);max-width:100vw;height:auto;max-height:none;overflow:visible;
+  pointer-events:none;z-index:1000;font:400 12px/20px "Segoe UI","Microsoft YaHei","PingFang SC",sans-serif;
+  text-align:left;color:#dcdedf;letter-spacing:normal;
 }
-
-@media(min-width:701px) {
-  body:has(.actions) #award-pop {bottom:calc(100px + env(safe-area-inset-bottom))}
+#award-pop::backdrop {background:none;pointer-events:none}
+#award-pop:not([hidden]) {display:flex;flex-direction:column}
+.unlock-slot {height:70px;overflow:hidden;position:relative;animation:reveal-unlock 300ms linear both}
+.unlock-slot.depart {animation:dismiss-unlock 300ms linear both}
+@keyframes reveal-unlock {from {height:0} to {height:70px}}
+@keyframes dismiss-unlock {from {height:70px} to {height:0}}
+.unlock-card {
+  position:absolute;inset:0 0 auto;display:flex;align-items:center;isolation:isolate;
+  height:70px;padding:10px;gap:12px;overflow:hidden;
+  background:radial-gradient(155.42% 100% at 0 0,#23262e,#0e141b);
+}
+/* A large, cropped, translucent quiz seal spans adjacent cards. */
+.unlock-card:before {
+  content:"";position:absolute;z-index:-1;width:80%;aspect-ratio:1;right:-75px;top:-77px;
+  opacity:.05;background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath fill='%23969696' fill-rule='evenodd' d='M50 0a50 50 0 1 1 0 100A50 50 0 0 1 50 0ZM12 52l21 21h9l18-18a17 17 0 1 0-12-12L37 54 21 39zm40-12a12 12 0 1 1 24 0 12 12 0 1 1-24 0zm4 0a8 8 0 1 0 16 0 8 8 0 1 0-16 0z'/%3E%3C/svg%3E");
+}
+.unlock-slot:first-child:not(:only-child) .unlock-card:before {top:-7px}
+.unlock-slot:nth-child(3) .unlock-card:before {top:-147px}
+.unlock-text {min-width:0;flex:1}
+.unlock-text>* {display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.unlock-text b {font:inherit;font-size:14px;font-weight:500}
+.unlock-text span {color:#8b929a}
+.unlock-frame,.unlock-icon {width:44px;height:44px;position:relative;flex:none}
+.unlock-icon {display:grid;place-items:center;background:linear-gradient(90deg,#3b414a,#2c3138 95%);box-shadow:0 0 3px #0005}
+.unlock-icon svg {filter:drop-shadow(0 1px 1px #0008)}
+.rare .unlock-frame {isolation:isolate;box-shadow:0 0 2px 1px #ffb84e99,0 0 16px 1px #ffb84e66}
+.rare .unlock-frame:before,.rare .unlock-frame:after {
+  content:"";position:absolute;z-index:-1;inset:-12px;
+  background:repeating-conic-gradient(#ffd90024,transparent 12deg,#ffbe5aeb 25deg,#ffd90024 32deg,#ffb84e 38deg,transparent 53deg,#ffd90024 60deg);
+  filter:blur(1px);mask-image:radial-gradient(closest-side,#000 54%,transparent 100%);
+  -webkit-mask-image:radial-gradient(closest-side,#000 54%,transparent 100%);
+  animation:unlock-glow 6s linear infinite;
+}
+.rare .unlock-frame:after {inset:-17px;opacity:.62;animation:unlock-glow 18s linear infinite reverse}
+.rare .unlock-icon {box-shadow:0 0 2px 1px #ffb84e99,0 0 7px #ffb84e52}
+@keyframes unlock-glow {to {transform:rotate(360deg)}}
+@media(min-width:701px) and (max-width:1322px) {
+  body:has(.actions) #award-pop {bottom:calc(85px + env(safe-area-inset-bottom))}
+}
+@media(max-width:700px) {
+  #award-pop {inset:env(safe-area-inset-top,0px) 0 auto;margin-inline:auto}
+  #award-pop:not([hidden]) {flex-direction:column-reverse}
+  .unlock-card {inset:auto 0 0}
+  .unlock-slot:first-child:not(:only-child) .unlock-card:before {top:-77px}
+  .unlock-slot:first-child:nth-last-child(3) .unlock-card:before {top:-147px}
+  .unlock-slot:last-child:not(:only-child) .unlock-card:before {top:-7px}
+}
+@media(prefers-reduced-motion:reduce) {
+  .unlock-slot,.unlock-slot.depart,.rare .unlock-frame:before,.rare .unlock-frame:after {animation:none}
 }
