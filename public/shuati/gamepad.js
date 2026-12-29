@@ -65,8 +65,112 @@
     if (raw === "hid" && pad.buttons.length === 14) return 13;
     return !raw && pad.buttons.length > 17 ? 17 : -1;
   }
-  function actuator() {
-    return pad?.vibrationActuator || pad?.hapticActuators?.[0];
+  // WebHID is optional. Only the controller picked by the user receives output.
+  const senseFilters = [0x0ce6, 0x0df2].map(productId => ({ vendorId:0x054c, productId }));
+  let direct = null, choosing = false;
+  const canChoose = !!navigator.hid?.requestDevice;
+  function outputId(device) {
+    if (!senseFilters.some(f => f.vendorId === device.vendorId && f.productId === device.productId)) return 0;
+    const ids = new Set();
+    function collect(list) {
+      for (const c of list || []) {
+        for (const r of c.outputReports || []) ids.add(r.reportId);
+        collect(c.children);
+      }
+    }
+    collect(device.collections);
+    return ids.has(0x31) ? 0x31 : ids.has(2) ? 2 : 0;
+  }
+  async function sendMotors(link, strong, weak) {
+    const bt = link.id === 0x31;
+    const packet = new Uint8Array(bt ? 77 : 47);
+    const offset = bt ? 2 : 0;
+    packet[offset] = 3; // Only classic compatible rumble and haptics select.
+    packet[offset + 2] = Math.round(255 * weak);
+    packet[offset + 3] = Math.round(255 * strong);
+    if (bt) {
+      packet[0] = (link.seq++ & 15) << 4;
+      packet[1] = 0x10;
+      // Bluetooth includes the HID output header and report ID in the CRC.
+      let crc = 0xffffffff;
+      for (const byte of [0xa2, link.id, ...packet.subarray(0,-4)]) {
+        crc ^= byte;
+        for (let i=0; i<8; i++) crc = (crc >>> 1) ^ ((crc & 1) ? 0xedb88320 : 0);
+      }
+      new DataView(packet.buffer).setUint32(packet.length - 4, ~crc, true);
+    }
+    return link.device.sendReport(link.id, packet);
+  }
+  function directPulse(link, strong, weak, duration) {
+    link.cancel?.();
+    return new Promise((resolve,reject) => {
+      let timer;
+      // Queue a zero report on every exit, including loss of focus and interruption.
+      const finish = (error) => {
+        if (link.cancel !== finish) return;
+        link.cancel = null;
+        clearTimeout(timer);
+        return sendMotors(link,0,0).then(() => error ? reject(error) : resolve(), reject);
+      };
+      link.cancel = finish;
+      timer = setTimeout(finish, duration);
+      sendMotors(link,strong,weak).catch(finish);
+    });
+  }
+  function note(text) {
+    const report = $("#pad-report");
+    if (report && dialog.open) report.textContent = text;
+  }
+  async function releaseDirect() {
+    const link = direct;
+    if (!link) return;
+    direct = null;
+    try {
+      await link.cancel?.();
+      if (link.device.opened) await link.device.close();
+    } catch { /* The controller may already be unplugged. */ }
+    updateSettings();
+  }
+  async function chooseDirect() {
+    if (choosing) return;
+    if (direct) {
+      generation++;
+      await releaseDirect();
+      note("已切回浏览器默认震动。");
+      return;
+    }
+    if (!canChoose) return;
+    choosing = true;
+    updateSettings();
+    try {
+      const devices = await navigator.hid.requestDevice({filters:senseFilters});
+      if (!devices.length) return note("未选择手柄，仍使用浏览器默认震动。");
+      const device = devices.find(d => outputId(d));
+      if (!device) return note("无法识别震动接口，请用 USB 数据线连接 DualSense 后重试。");
+      if (!device.opened) await device.open();
+      stopEffects();
+      direct = {device, id:outputId(device), seq:0, cancel:null};
+      note("震动已直连。请点「测试答对」检查手感。");
+    } catch (err) {
+      note(err.name === "SecurityError" ? "请用鼠标或触屏点击连接，并允许浏览器访问手柄。" :
+        "连接失败。请关闭可能占用手柄的软件，用 USB 数据线连接后重试。");
+    } finally {
+      choosing = false;
+      updateSettings();
+    }
+  }
+  navigator.hid?.addEventListener?.("disconnect", e => {
+    if (direct?.device === e.device) {
+      generation++;
+      releaseDirect();
+      note("DualSense 已断开，请重新连接。");
+    }
+  });
+  window.addEventListener("pagehide", () => { generation++; releaseDirect(); });
+
+  function motors() {
+    return [...new Set([pad?.vibrationActuator, ...Array.from(pad?.hapticActuators || [])])]
+      .filter(m => m && (m.playEffect || m.pulse));
   }
   function patternText() {
     return onlyRight ? "答对强震两次，答错不震动。" : "答对强震两次，答错轻震一次。";
@@ -79,13 +183,17 @@
         <button data-pad="layout" data-layout="xbox">Xbox</button>
       </div>
       <p id="pad-status" role="status"></p>
-      <dl class="pad-guide">${guide()}</dl>
       <button class="pad-switch" data-pad="toggle" role="switch"><span>答题震动</span><strong></strong></button>
       <button class="pad-switch" data-pad="onlyRight" role="switch"><span>仅答对时震动</span><strong></strong></button>
+      <div id="sense-box" hidden>
+        <button class="pad-switch" data-pad="sense"></button>
+        <p id="sense-info"></p>
+      </div>
       <div class="pad-tools">
         <button data-pad="right">测试答对</button><button data-pad="wrong">测试答错</button>
       </div>
-      <p id="pad-report" role="status">${patternText()}模拟考试交卷前不提示对错。</p>`);
+      <p id="pad-report" role="status">${patternText()}模拟考试交卷前不提示对错。</p>
+      <dl class="pad-guide">${guide()}</dl>`);
     updateSettings();
   }
   function updateSettings() {
@@ -95,14 +203,22 @@
     for (const b of dialog.querySelectorAll("[data-layout]")) {
       b.setAttribute("aria-pressed",String(b.dataset.layout === layout));
     }
-    const motor = actuator();
-    const canRumble = !!(motor?.playEffect || motor?.pulse);
+    const sense = $("#sense-box");
+    const choice = sense.querySelector("button");
+    sense.hidden = !direct && !isPS && !model && layout === "xbox";
+    choice.hidden = !canChoose;
+    choice.disabled = sense.hidden || !canChoose || choosing || (!enabled && !direct);
+    choice.textContent = choosing ? "正在连接…" : direct ? "断开直连" : "连接 DualSense 震动";
+    $("#sense-info").textContent = direct
+      ? "DualSense · " + (direct.id === 2 ? "USB" : "蓝牙") + " 震动直连 · 仅本次打开有效"
+      : canChoose ? "PS5 手柄没震感？点击连接，在弹窗中选择手柄，再测试答对。"
+      : "此浏览器不支持震动直连。可在电脑上用 Chrome 或 Edge 打开，推荐使用 USB 数据线。";
+    const channel = direct ? "震动直连" : motors().length ? "浏览器震动可测试" : "未检测到手柄震动接口";
     status.textContent = blocked || !navigator.getGamepads
-      ? "当前浏览器无法读取手柄，请检查浏览器权限或换用支持手柄的浏览器。"
-      : !pad ? "连接手柄后，在本页按任意键唤醒。若键位提示不符，可手动选择布局。"
-      : (isPS ? model || "PlayStation" : "Xbox 布局") + " · 已连接" + (raw ? " · 兼容模式" : "") +
-        (canRumble ? " · 可测试震动" : navigator.vibrate ? " · 将尝试用手机震动" : " · 当前设备未提供震动接口");
-    const toggle = dialog.querySelector(".pad-switch");
+      ? "此浏览器无法读取按键，请检查手柄权限。"
+      : !pad ? "连接手柄后，在本页按任意键唤醒。"
+      : (isPS ? model || "PlayStation" : "Xbox 布局") + " · 已连接" + (raw ? " · 兼容模式" : "") + " · " + channel;
+    const toggle = dialog.querySelector('[data-pad="toggle"]');
     toggle.setAttribute("aria-checked",String(enabled));
     toggle.querySelector("strong").textContent = enabled ? "开" : "关";
     const reward = dialog.querySelector('[data-pad="onlyRight"]');
@@ -110,7 +226,7 @@
     reward.setAttribute("aria-checked",String(onlyRight));
     reward.querySelector("strong").textContent = onlyRight ? "开" : "关";
     for (const b of dialog.querySelectorAll(".pad-tools button")) {
-      b.disabled = !pad || !enabled || (onlyRight && b.dataset.pad === "wrong");
+      b.disabled = (!pad && !direct) || !enabled || (onlyRight && b.dataset.pad === "wrong");
     }
   }
   function stopEffects() {
@@ -118,30 +234,41 @@
     try {
       if (phone) navigator.vibrate(0);
       phone = false;
-      actuator()?.reset?.()?.catch?.(() => {});
+      if (direct) direct.cancel?.();
+      else for (const motor of motors()) motor.reset?.()?.catch?.(() => {});
     } catch { /* Some drivers don't support reset. */ }
   }
   async function feedback(correct, test = false) {
-    if (!pad || !enabled || document.hidden || !document.hasFocus()) return;
+    if ((!pad && !direct) || !enabled || document.hidden || !document.hasFocus()) return;
     if (!correct && onlyRight) {
       stopEffects();
       return;
     }
-    const token = ++generation, motor = actuator();
+    const token = ++generation, link = direct;
     const report = message => {
       if (test && token === generation && $("#pad-report")) $("#pad-report").textContent = message;
     };
     const duration = correct ? 240 : 85;
     const strong = correct ? 1 : 0.18, weak = correct ? 1 : 0.35;
     async function pulse() {
-      if (motor?.playEffect) {
-        const result = await motor.playEffect("dual-rumble", {
-          startDelay: 0, duration, weakMagnitude: weak, strongMagnitude: strong
-        });
-        if (result === "preempted" || result === false) throw Error("Interrupted");
-      } else if (motor?.pulse) {
-        if (await motor.pulse(correct ? 1 : 0.3, duration) === false) throw Error("Unavailable");
-      } else throw Error("No gamepad motor");
+      if (link) return directPulse(link,strong,weak,duration);
+      for (const motor of motors()) {
+        if (motor.playEffect) {
+          try {
+            const result = await motor.playEffect("dual-rumble", {
+              startDelay: 0, duration, weakMagnitude: weak, strongMagnitude: strong
+            });
+            if (result === undefined || result === true || result === "complete") return;
+          } catch { /* Try a legacy pulse interface next. */ }
+        }
+        if (token !== generation) return;
+        if (motor.pulse) {
+          try { if (await motor.pulse(correct ? 1 : 0.3, duration) !== false) return; }
+          catch { /* Try another actuator. */ }
+        }
+        if (token !== generation) return;
+      }
+      throw Error("No gamepad motor");
     }
     try {
       const start = performance.now();
@@ -152,9 +279,17 @@
         if (token !== generation) return;
         await pulse();
       }
-      report(correct ? "已发送两次强震。" : "已发送一次轻震。");
+      report((link ? "DualSense 直连" : "浏览器") + (correct ? "已发送两次强震指令。" : "已发送一次轻震指令。") +
+        (!link && isPS && canChoose ? "没震感可试上方的直连。" : ""));
     } catch {
       if (token !== generation) return;
+      if (link) {
+        await releaseDirect();
+        if (token !== generation) return;
+        note("震动直连中断，请用 USB 数据线重新连接。");
+        if (!test && !dialog.open) toast("DualSense 震动中断，请重新连接");
+        return;
+      }
       try { phone = !!navigator.vibrate?.(correct ? [duration,110,duration] : duration); } catch { phone = false; }
       report(phone ? "手柄震动不可用，已请求手机震动。" : "未能触发震动。请检查手柄、连接方式和浏览器支持。");
     }
@@ -163,6 +298,10 @@
     const button = event.target.closest("[data-pad]");
     const action = button?.dataset.pad;
     if (!action) return;
+    if (action === "sense") {
+      chooseDirect();
+      return;
+    }
     if (action === "layout") {
       layout = button.dataset.layout;
       try { localStorage.setItem(layoutKey,layout); } catch { /* Session only */ }
@@ -347,7 +486,7 @@
     frame = 0;
     previous = null;
     direction = 0;
-    if (pad) stopEffects();
+    if (pad || direct) stopEffects();
   }
   function wake() {
     clearTimeout(idle);
